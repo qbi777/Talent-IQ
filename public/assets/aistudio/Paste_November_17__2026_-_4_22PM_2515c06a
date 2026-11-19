@@ -1,0 +1,1245 @@
+import React, { useState, useMemo } from 'react';
+import {
+  ShieldCheck,
+  Sparkles,
+  Building2,
+  ArrowRight,
+  CheckCircle2,
+  Laptop,
+  GraduationCap,
+  Activity,
+  Lock,
+  Globe,
+  Scale,
+  Check,
+  Send
+} from 'lucide-react';
+import { College, Examination, FacultyUser, StudentAttempt, UserRole } from '../../types';
+
+interface HomePageProps {
+  colleges: College[];
+  examinations: Examination[];
+  faculty: FacultyUser;
+  attempts: StudentAttempt[];
+  onNavigate: (role: UserRole) => void;
+  onOpenExamResults: (examId: string) => void;
+  onLaunchStudentTest: (examId: string) => void;
+}
+
+export const HomePage: React.FC<HomePageProps> = ({
+  colleges,
+  examinations,
+  onNavigate,
+  onLaunchStudentTest
+}) => {
+  // Interactive Product Experience Tab
+  const [activeDemoTab, setActiveDemoTab] = useState<'proctoring' | 'rubric'>('proctoring');
+
+  // Interactive Proctoring Sandbox State
+  const [sandboxViolations, setSandboxViolations] = useState<number>(0);
+  const [sandboxLogs, setSandboxLogs] = useState<
+    Array<{ type: string; msg: string; time: string; severity: 'low' | 'medium' | 'high' }>
+  >([
+    {
+      type: 'Session Verified',
+      msg: 'Candidate biometric stream established at 30 FPS',
+      time: '10:00:01',
+      severity: 'low'
+    },
+    {
+      type: 'Gaze Centered',
+      msg: 'Facial landmarks calibrated to primary display',
+      time: '10:00:04',
+      severity: 'low'
+    }
+  ]);
+  const [sandboxGaze, setSandboxGaze] = useState<number>(99.2);
+  const [sandboxAudio, setSandboxAudio] = useState<number>(24);
+
+  // Interactive AI Rubric Evaluation Sandbox State
+  const [selectedPromptType, setSelectedPromptType] = useState<'coding' | 'descriptive'>('coding');
+  const [candidateCode, setCandidateCode] = useState<string>(
+`def two_sum(nums, target):
+    seen = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []`
+  );
+  const [evaluating, setEvaluating] = useState<boolean>(false);
+  const [evalResult, setEvalResult] = useState<{
+    score: number;
+    maxScore: number;
+    breakdown: { accuracy: number; reasoning: number; depth: number };
+    feedback: string;
+    strengths: string[];
+    improvements: string[];
+  }>({
+    score: 38,
+    maxScore: 40,
+    breakdown: { accuracy: 10, reasoning: 9, depth: 9 },
+    feedback:
+      'Optimal single-pass hash map algorithm achieving O(N) time and O(N) auxiliary space. Complete boundary safety with clean index enumeration.',
+    strengths: ['Linear time efficiency', 'Clean dictionary memoization', 'Exact index ordering'],
+    improvements: ['Validate edge cases when input array contains fewer than two elements']
+  });
+
+  // District Filter for Institutional Showcase
+  const [activeDistrict, setActiveDistrict] = useState<string>('All');
+
+  // Institutional Pilot / Inquiry Form State
+  const [inquiryForm, setInquiryForm] = useState({
+    fullName: '',
+    institution: '',
+    email: '',
+    role: 'Controller of Examinations'
+  });
+  const [inquiryError, setInquiryError] = useState<string>('');
+  const [inquirySubmitted, setInquirySubmitted] = useState<boolean>(false);
+
+  // Dynamic Aggregated Metrics from Live Store
+  const totalAssessed = useMemo(
+    () => colleges.reduce((sum, c) => sum + c.totalStudentsAssessed, 0),
+    [colleges]
+  );
+  const totalExamsConducted = useMemo(
+    () => colleges.reduce((sum, c) => sum + c.assessmentsConducted, 0),
+    [colleges]
+  );
+  const uniqueDistrictsCount = useMemo(
+    () => new Set(colleges.map((c) => c.district)).size,
+    [colleges]
+  );
+  const topColleges = useMemo(() => {
+    const sorted = [...colleges].sort((a, b) => b.averageScore - a.averageScore);
+    if (activeDistrict === 'All') return sorted.slice(0, 6);
+    return sorted.filter((c) => c.district === activeDistrict).slice(0, 6);
+  }, [colleges, activeDistrict]);
+
+  const districtFilters = useMemo(() => {
+    const list = ['All', 'Chennai', 'Coimbatore', 'Tiruchirappalli', 'Madurai', 'Chengalpattu'];
+    return list;
+  }, []);
+
+  const heroExam = examinations[0] || {
+    id: 'EXM-TN8F29K',
+    title: 'Tamil Nadu State Technical Benchmark'
+  };
+
+  // Trigger violation simulation in sandbox
+  const triggerSimulation = (type: string, message: string, severity: 'low' | 'medium' | 'high') => {
+    const newViolations = sandboxViolations + (severity === 'low' ? 0 : 1);
+    setSandboxViolations(newViolations);
+
+    if (type === 'Gaze Diverted') setSandboxGaze(64.1);
+    if (type === 'Audio Anomaly') setSandboxAudio(74);
+
+    const now = new Date();
+    const timeStr = now.toTimeString().split(' ')[0];
+    setSandboxLogs((prev) => [{ type, msg: message, time: timeStr, severity }, ...prev.slice(0, 4)]);
+  };
+
+  const resetSandbox = () => {
+    setSandboxViolations(0);
+    setSandboxGaze(99.2);
+    setSandboxAudio(24);
+    setSandboxLogs([
+      {
+        type: 'Session Reset',
+        msg: 'Assessment session returned to verified baseline',
+        time: new Date().toTimeString().split(' ')[0],
+        severity: 'low'
+      }
+    ]);
+  };
+
+  // Run Rubric Evaluation Simulation
+  const handleRunEvaluation = () => {
+    setEvaluating(true);
+    setTimeout(() => {
+      setEvaluating(false);
+      if (selectedPromptType === 'coding') {
+        const isOptimal =
+          candidateCode.includes('seen') ||
+          candidateCode.includes('dict') ||
+          candidateCode.includes('hash') ||
+          candidateCode.includes('{}');
+        setEvalResult({
+          score: isOptimal ? 39 : 24,
+          maxScore: 40,
+          breakdown: {
+            accuracy: isOptimal ? 10 : 6,
+            reasoning: isOptimal ? 10 : 5,
+            depth: isOptimal ? 9 : 4
+          },
+          feedback: isOptimal
+            ? 'Optimal O(N) single-pass lookup confirmed. Boundary pairs and duplicate complements handled cleanly.'
+            : 'Nested loop traversal detected yielding O(N^2) complexity. Refactor with a hash table to satisfy linear runtime constraints.',
+          strengths: isOptimal
+            ? ['O(N) optimal runtime', 'Constant-time dictionary lookup']
+            : ['Valid syntax and loop termination'],
+          improvements: isOptimal
+            ? ['Document return contract for empty or unsolvable inputs']
+            : ['Replace quadratic iteration with complement memoization']
+        });
+      } else {
+        const mentionsWal =
+          candidateCode.toLowerCase().includes('wal') ||
+          candidateCode.toLowerCase().includes('write-ahead') ||
+          candidateCode.toLowerCase().includes('isolation');
+        setEvalResult({
+          score: mentionsWal ? 18 : 12,
+          maxScore: 20,
+          breakdown: {
+            accuracy: mentionsWal ? 9 : 6,
+            reasoning: mentionsWal ? 9 : 6,
+            depth: mentionsWal ? 9 : 5
+          },
+          feedback: mentionsWal
+            ? 'Rigorous articulation of transactional atomicity, MVCC isolation levels, and Write-Ahead Logging durability.'
+            : 'Core ACID definitions identified, though implementation mechanisms (WAL, locking, isolation anomalies) require deeper technical grounding.',
+          strengths: ['Clear conceptual breakdown', 'Accurate transaction boundaries'],
+          improvements: ['Include distributed two-phase commit failure recovery semantics']
+        });
+      }
+    }, 350);
+  };
+
+  const handleInquirySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!inquiryForm.fullName.trim() || !inquiryForm.institution.trim()) {
+      setInquiryError('Please enter your name and institution name.');
+      return;
+    }
+    if (!emailRegex.test(inquiryForm.email.trim())) {
+      setInquiryError('Please enter a valid institutional or work email address.');
+      return;
+    }
+    setInquiryError('');
+    setInquirySubmitted(true);
+  };
+
+  return (
+    <div className="space-y-20 py-8 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+      {/* 1. HERO SECTION: WHAT TALENT IQ IS & ITS CORE PURPOSE */}
+      <section className="rounded-3xl bg-white/85 backdrop-blur-xl border border-black/[0.06] p-6 sm:p-10 lg:p-14 shadow-[0_4px_24px_rgba(0,0,0,0.02)]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-stretch">
+          {/* Left Column */}
+          <div className="lg:col-span-7 flex flex-col justify-between space-y-8">
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#86868b]">
+                <span className="font-semibold text-[#0071e3]">Talent IQ · AI Human Potential Platform</span>
+                <span aria-hidden="true">·</span>
+                <span>Student Assessment, Training & Institutional Intelligence</span>
+              </div>
+
+              <h1
+                className="font-bold tracking-tight text-[#1d1d1f] leading-[1.08] text-balance"
+                style={{ fontSize: 'clamp(2.25rem, 4vw, 3.6rem)' }}
+              >
+                Unlock the highest potential of human intelligence with the power of AI.
+              </h1>
+
+              <p className="text-[#515154] text-base sm:text-lg leading-relaxed max-w-2xl">
+                Talent IQ empowers universities, college managers, faculty, and students with AI-assisted assessments, personalized skill feedback, and zero-trust data ownership—keeping Central Records in Cloud Firestore, Administrative Audit Logs in the Owner’s Drive, and Question Papers strictly inside each Faculty member’s own Google Drive.
+              </p>
+
+              {/* Primary CTA + Secondary Action */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  onClick={() => onNavigate('public')}
+                  className="px-6 py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-sm font-semibold shadow-[0_2px_10px_rgba(0,113,227,0.28)] transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  <span>Explore College Rankings</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={() => onNavigate('faculty')}
+                  className="px-6 py-3 rounded-full bg-[#f5f5f7] hover:bg-[#e8e8ed] text-[#1d1d1f] text-sm font-semibold transition-all flex items-center gap-2 whitespace-nowrap shrink-0"
+                >
+                  <span>Faculty Portal</span>
+                </button>
+
+                <button
+                  onClick={() => onLaunchStudentTest(heroExam.id)}
+                  className="px-4 py-3 text-sm font-medium text-[#0071e3] hover:underline whitespace-nowrap shrink-0"
+                >
+                  Student Exam Access &rarr;
+                </button>
+              </div>
+            </div>
+
+            {/* Quantitative Adjacency Strip (Tabular Figures, Unboxed Metadata) */}
+            <div className="pt-6 border-t border-black/[0.06] grid grid-cols-2 sm:grid-cols-4 gap-6">
+              <div>
+                <span className="text-2xl font-bold text-[#1d1d1f] tabular-nums block">
+                  {colleges.length}
+                </span>
+                <span className="text-xs text-[#86868b] block mt-0.5">
+                  Participating Colleges
+                </span>
+              </div>
+              <div>
+                <span className="text-2xl font-bold text-[#1d1d1f] tabular-nums block">
+                  {totalAssessed.toLocaleString()}+
+                </span>
+                <span className="text-xs text-[#86868b] block mt-0.5">
+                  Candidates Evaluated
+                </span>
+              </div>
+              <div>
+                <span className="text-2xl font-bold text-[#1d1d1f] tabular-nums block">
+                  {totalExamsConducted}
+                </span>
+                <span className="text-xs text-[#86868b] block mt-0.5">
+                  Assessments Conducted
+                </span>
+              </div>
+              <div>
+                <span className="text-2xl font-bold text-[#0071e3] tabular-nums block">
+                  {uniqueDistrictsCount} Districts
+                </span>
+                <span className="text-xs text-[#86868b] block mt-0.5">
+                  Across Tamil Nadu
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Column: Stretched Full-Height Editorial Media */}
+          <div className="lg:col-span-5 flex flex-col">
+            <div className="relative rounded-2xl overflow-hidden border border-black/[0.08] bg-[#f5f5f7] flex-1 min-h-[300px] lg:h-full">
+              <img
+                src="/assets/images/hero_assessment_studio_1794488768823.jpg"
+                alt="University students taking proctored Talent IQ engineering assessments"
+                className="w-full h-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-6 text-white">
+                <span className="text-xs font-medium text-white/80 mb-1">
+                  Institutional Examination Environment
+                </span>
+                <p className="text-base font-semibold leading-snug">
+                  Trusted across autonomous, government, and affiliated engineering colleges.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. COMPANY MISSION & PHILOSOPHY ("WHAT IT'S MEANT TO BE") */}
+      <section id="company-mission" className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-stretch">
+        {/* Left: Campus Architectural Visual */}
+        <div className="lg:col-span-5 rounded-3xl overflow-hidden border border-black/[0.06] bg-white min-h-[320px]">
+          <div className="relative h-full w-full">
+            <img
+              src="/assets/images/company_campus_architecture_1794515252059.jpg"
+              alt="Modern Tamil Nadu engineering campus courtyard"
+              className="w-full h-full object-cover"
+              referrerPolicy="no-referrer"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent flex flex-col justify-end p-6 text-white">
+              <span className="text-xs text-white/80">Founded for Higher Education · Chennai</span>
+              <p className="text-sm font-semibold mt-1">
+                Designed in partnership with university examination boards and academic deans.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Mission Narrative & Company Pillars */}
+        <div className="lg:col-span-7 rounded-3xl bg-white border border-black/[0.06] p-8 sm:p-10 flex flex-col justify-between space-y-8">
+          <div className="space-y-4">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Our Mission & Purpose
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f] text-balance">
+              Built for the examinations that define a graduate’s career.
+            </h2>
+            <p className="text-sm sm:text-base text-[#515154] leading-relaxed">
+              Academic credentials only hold value when institutions and employers trust how they were earned. Traditional online tests force universities to choose between rampant remote cheating, invasive kernel-level spyware that violates student privacy, or weeks of manual grading bottlenecks.
+            </p>
+            <p className="text-sm sm:text-base text-[#515154] leading-relaxed">
+              Talent IQ exists to solve that divide permanently. What started as a standardized examination framework for Anna University and autonomous Tamil Nadu engineering colleges has grown into a unified platform where academic rigor, student dignity, and institutional ownership work together.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t border-black/[0.06]">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                <Lock className="w-4 h-4 text-[#0071e3]" />
+                <span>Privacy-First Proctoring</span>
+              </div>
+              <p className="text-xs text-[#86868b] leading-relaxed">
+                Zero background OS surveillance or invasive kernel drivers. Everything operates transparently within standard browser permissions.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                <Scale className="w-4 h-4 text-[#0071e3]" />
+                <span>Educator Authority</span>
+              </div>
+              <p className="text-xs text-[#86868b] leading-relaxed">
+                AI flags behavioral anomalies and drafts rubric scores, while real faculty retain final override authority on every grade and audit.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2 text-sm font-semibold text-[#1d1d1f]">
+                <Globe className="w-4 h-4 text-[#0071e3]" />
+                <span>Data Sovereignty</span>
+              </div>
+              <p className="text-xs text-[#86868b] leading-relaxed">
+                Question papers and mark ledgers synchronize directly into each institution’s own Google Drive—never locked inside a proprietary vault.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. WHO TALENT IQ SERVES (THE THREE STAKEHOLDERS) */}
+      <section className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Built for Everyone in the Academic Ecosystem
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f]">
+              One platform, tailored for every role.
+            </h2>
+          </div>
+          <p className="text-xs text-[#86868b] max-w-md">
+            Whether you oversee state-level college accreditations, author engineering exams, or sit for a technical test, Talent IQ simplifies your entire workflow.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {/* Stakeholder 1: Universities & Deans */}
+          <div className="rounded-2xl bg-white border border-black/[0.06] p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <div className="text-xs text-[#86868b] font-medium">
+                01 · Universities & Deans
+              </div>
+              <h3 className="text-lg font-bold text-[#1d1d1f]">
+                Institutional Benchmarking & Accreditation
+              </h3>
+              <p className="text-xs sm:text-sm text-[#515154] leading-relaxed">
+                Compare cohort mastery across autonomous, government, and self-financing institutions with district-level score normalization and NAAC/NIRF performance tracking.
+              </p>
+              <ul className="space-y-2 pt-2 text-xs text-[#515154]">
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Normalized cross-campus analytics</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Full proctoring compliance trails</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Multi-college faculty access control</span>
+                </li>
+              </ul>
+            </div>
+            <div className="pt-4 border-t border-black/[0.06]">
+              <button
+                onClick={() => onNavigate('public')}
+                className="text-xs font-semibold text-[#0071e3] hover:underline flex items-center gap-1"
+              >
+                <span>View Tamil Nadu College Rankings</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Stakeholder 2: Faculty & Examiners */}
+          <div className="rounded-2xl bg-white border border-black/[0.06] p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <div className="text-xs text-[#86868b] font-medium">
+                02 · Faculty & Examiners
+              </div>
+              <h3 className="text-lg font-bold text-[#1d1d1f]">
+                Automated Grading & Drive Sync Studio
+              </h3>
+              <p className="text-xs sm:text-sm text-[#515154] leading-relaxed">
+                Create MCQ, descriptive, situational, and diagram-based exams in minutes. Sync question papers to Google Docs and stream finalized marks to Google Sheets automatically.
+              </p>
+              <ul className="space-y-2 pt-2 text-xs text-[#515154]">
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Reduces manual grading time by up to 80%</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>AI-assisted partial marking with overrides</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Timestamped malpractice review queue</span>
+                </li>
+              </ul>
+            </div>
+            <div className="pt-4 border-t border-black/[0.06]">
+              <button
+                onClick={() => onNavigate('faculty')}
+                className="text-xs font-semibold text-[#0071e3] hover:underline flex items-center gap-1"
+              >
+                <span>Open Faculty Studio</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Stakeholder 3: Students & Candidates */}
+          <div className="rounded-2xl bg-white border border-black/[0.06] p-7 flex flex-col justify-between space-y-6">
+            <div className="space-y-3">
+              <div className="text-xs text-[#86868b] font-medium">
+                03 · Students & Candidates
+              </div>
+              <h3 className="text-lg font-bold text-[#1d1d1f]">
+                Calm, Equitable Testing Experience
+              </h3>
+              <p className="text-xs sm:text-sm text-[#515154] leading-relaxed">
+                Students join via a clean registration flow on any modern browser. Autosave protection prevents lost work during brief network drops, and rubrics ensure fair, transparent marks.
+              </p>
+              <ul className="space-y-2 pt-2 text-xs text-[#515154]">
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Zero intrusive software installations</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Clear countdown timer & question navigator</span>
+                </li>
+                <li className="flex items-center gap-2">
+                  <Check className="w-3.5 h-3.5 text-[#0071e3] shrink-0" />
+                  <span>Detailed strengths & improvement notes</span>
+                </li>
+              </ul>
+            </div>
+            <div className="pt-4 border-t border-black/[0.06]">
+              <button
+                onClick={() => onNavigate('student')}
+                className="text-xs font-semibold text-[#0071e3] hover:underline flex items-center gap-1"
+              >
+                <span>Enter Student Portal</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 4. WHAT IT CAN DO: CAPABILITIES BENTO & END-TO-END WORKFLOW */}
+      <section className="space-y-8">
+        <div className="rounded-3xl bg-white border border-black/[0.06] p-6 sm:p-10 space-y-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center pb-8 border-b border-black/[0.06]">
+            <div className="lg:col-span-6 space-y-3">
+              <div className="text-xs font-semibold text-[#0071e3]">
+                How Talent IQ Works
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f]">
+                Four coordinated stages from exam creation to verified ledger.
+              </h2>
+              <p className="text-sm text-[#515154] leading-relaxed">
+                Every stage of the examination lifecycle connects cleanly—eliminating spreadsheet copying, unverified remote sessions, and subjective grading variance.
+              </p>
+            </div>
+
+            <div className="lg:col-span-6">
+              <div className="rounded-2xl overflow-hidden border border-black/[0.06] aspect-video bg-[#f5f5f7]">
+                <img
+                  src="/assets/images/faculty_collaboration_studio_1794515250765.jpg"
+                  alt="Faculty team reviewing exam analytics in Talent IQ"
+                  className="w-full h-full object-cover"
+                  referrerPolicy="no-referrer"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* 4-Step Editorial Process Strip */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="space-y-2">
+              <span className="text-xs font-mono font-semibold text-[#0071e3] block">01. Author & Sync</span>
+              <h3 className="font-bold text-base text-[#1d1d1f]">Structured Paper Builder</h3>
+              <p className="text-xs text-[#515154] leading-relaxed">
+                Faculty assemble MCQs, coding tasks, and situational scenarios with weighted rubrics, syncing archival copies directly to Google Docs.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-mono font-semibold text-[#0071e3] block">02. Biometric Proctor</span>
+              <h3 className="font-bold text-base text-[#1d1d1f]">Continuous Integrity Check</h3>
+              <p className="text-xs text-[#515154] leading-relaxed">
+                Camera presence, gaze alignment, fullscreen enforcement, and tab-switch listeners log anomalies with evidence snapshots.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-mono font-semibold text-[#0071e3] block">03. AI Rubric Scoring</span>
+              <h3 className="font-bold text-base text-[#1d1d1f]">Multi-Criteria Grading</h3>
+              <p className="text-xs text-[#515154] leading-relaxed">
+                Gemini AI evaluates algorithmic complexity, technical accuracy, and logical depth, generating transparent partial marks and feedback.
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <span className="text-xs font-mono font-semibold text-[#0071e3] block">04. Verify & Publish</span>
+              <h3 className="font-bold text-base text-[#1d1d1f]">Sheets & State Rankings</h3>
+              <p className="text-xs text-[#515154] leading-relaxed">
+                Approved cohort results stream into Google Sheets grade books and update institutional standings across all 38 districts.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. INTERACTIVE PRODUCT EXPERIENCE (APPLE MACOS WINDOW SWITCHER) */}
+      <section id="interactive-experience" className="rounded-3xl bg-white border border-black/[0.06] p-6 sm:p-10 shadow-[0_4px_24px_rgba(0,0,0,0.02)] space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/[0.06]">
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Interactive Product Proof
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f]">
+              Test the core engines live.
+            </h2>
+            <p className="text-xs text-[#86868b] max-w-xl">
+              Switch between our real-time AI Proctoring Sentinel and our Gemini AI Rubric Evaluator to inspect how Talent IQ protects integrity and grades technical depth.
+            </p>
+          </div>
+
+          {/* Apple Segmented Control */}
+          <div className="flex items-center gap-1 p-1 bg-[#f5f5f7] rounded-full border border-black/[0.06] self-start md:self-auto">
+            <button
+              onClick={() => setActiveDemoTab('proctoring')}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
+                activeDemoTab === 'proctoring'
+                  ? 'bg-white text-[#1d1d1f] shadow-xs'
+                  : 'text-[#515154] hover:text-[#1d1d1f]'
+              }`}
+            >
+              AI Proctoring Sentinel
+            </button>
+            <button
+              onClick={() => setActiveDemoTab('rubric')}
+              className={`px-4 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0 ${
+                activeDemoTab === 'rubric'
+                  ? 'bg-white text-[#1d1d1f] shadow-xs'
+                  : 'text-[#515154] hover:text-[#1d1d1f]'
+              }`}
+            >
+              AI Rubric Grader
+            </button>
+          </div>
+        </div>
+
+        {/* TAB 1: PROCTORING SENTINEL */}
+        {activeDemoTab === 'proctoring' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video border border-black/[0.08] flex items-center justify-center">
+                <img
+                  src="/assets/images/proctoring_analytics_lab_1794488768932.jpg"
+                  alt="Computer vision proctoring telemetry monitor"
+                  className="w-full h-full object-cover opacity-65"
+                  referrerPolicy="no-referrer"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/40 p-5 flex flex-col justify-between text-white pointer-events-none">
+                  <div className="flex items-center justify-between text-[11px] font-mono">
+                    <span className="bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-md">
+                      Live Monitor · 30 FPS
+                    </span>
+                    <span
+                      className={`px-2.5 py-1 rounded-md font-semibold uppercase ${
+                        sandboxViolations >= 3
+                          ? 'bg-[#ff3b30] text-white'
+                          : sandboxViolations > 0
+                          ? 'bg-[#ff9500] text-black'
+                          : 'bg-[#34c759] text-white'
+                      }`}
+                    >
+                      {sandboxViolations >= 3
+                        ? 'Disqualified'
+                        : sandboxViolations > 0
+                        ? 'Flagged for Review'
+                        : 'Verified Clean'}
+                    </span>
+                  </div>
+
+                  <div className="self-center border border-white/50 rounded-2xl w-40 h-40 flex flex-col justify-between p-2.5 bg-white/[0.03] backdrop-blur-[2px]">
+                    <span className="text-[10px] font-mono text-white/90">Face Landmark Lock</span>
+                    <span className="text-[10px] font-mono text-[#34c759] self-end tabular-nums">
+                      Gaze {sandboxGaze}%
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between text-[11px] font-mono bg-black/65 backdrop-blur-md px-3 py-2 rounded-lg tabular-nums">
+                    <span>Ambient Audio: {sandboxAudio} dB</span>
+                    <span>Tab Lock: Enforced</span>
+                    <span>Violations: {sandboxViolations} / 3</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-[#1d1d1f]">Simulate Candidate Event:</span>
+                  <button
+                    onClick={resetSandbox}
+                    className="text-xs font-medium text-[#0071e3] hover:underline"
+                  >
+                    Reset Simulation
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <button
+                    onClick={() =>
+                      triggerSimulation(
+                        'Tab Switch',
+                        'Candidate navigated away from active exam window',
+                        'high'
+                      )
+                    }
+                    className="p-3 rounded-xl border border-black/[0.06] bg-[#f5f5f7] hover:bg-[#e8e8ed] text-left text-xs transition-colors"
+                  >
+                    <span className="font-semibold text-[#ff3b30] block">Tab Switch</span>
+                    <span className="text-[11px] text-[#86868b]">Window blurred</span>
+                  </button>
+                  <button
+                    onClick={() =>
+                      triggerSimulation(
+                        'Multiple Faces',
+                        'Secondary individual detected in webcam frame',
+                        'high'
+                      )
+                    }
+                    className="p-3 rounded-xl border border-black/[0.06] bg-[#f5f5f7] hover:bg-[#e8e8ed] text-left text-xs transition-colors"
+                  >
+                    <span className="font-semibold text-[#ff9500] block">Second Face</span>
+                    <span className="text-[11px] text-[#86868b]">2 faces in frame</span>
+                  </button>
+                  <button
+                    onClick={() =>
+                      triggerSimulation(
+                        'Gaze Diverted',
+                        'Sustained eye divergence away from screen (> 4s)',
+                        'medium'
+                      )
+                    }
+                    className="p-3 rounded-xl border border-black/[0.06] bg-[#f5f5f7] hover:bg-[#e8e8ed] text-left text-xs transition-colors"
+                  >
+                    <span className="font-semibold text-[#1d1d1f] block">Eye Diverted</span>
+                    <span className="text-[11px] text-[#86868b]">Off-screen focus</span>
+                  </button>
+                  <button
+                    onClick={() =>
+                      triggerSimulation(
+                        'Audio Anomaly',
+                        'Speech or background conversation exceeded 65 dB',
+                        'medium'
+                      )
+                    }
+                    className="p-3 rounded-xl border border-black/[0.06] bg-[#f5f5f7] hover:bg-[#e8e8ed] text-left text-xs transition-colors"
+                  >
+                    <span className="font-semibold text-[#1d1d1f] block">Audio Spike</span>
+                    <span className="text-[11px] text-[#86868b]">Voice &gt; 65 dB</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] p-6 space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-[#1d1d1f]">
+                  <Activity className="w-4 h-4 text-[#0071e3]" />
+                  <span>Immutable Audit Trail</span>
+                </div>
+                <span className="text-[11px] font-mono text-[#86868b] tabular-nums">
+                  {sandboxLogs.length} events
+                </span>
+              </div>
+
+              <div className="space-y-2.5 min-h-[240px]">
+                {sandboxLogs.map((log, idx) => (
+                  <div
+                    key={idx}
+                    className="p-3 rounded-xl bg-white border border-black/[0.04] text-xs space-y-1"
+                  >
+                    <div className="flex items-center justify-between">
+                      <span
+                        className={`font-semibold text-[11px] ${
+                          log.severity === 'high'
+                            ? 'text-[#ff3b30]'
+                            : log.severity === 'medium'
+                            ? 'text-[#ff9500]'
+                            : 'text-[#34c759]'
+                        }`}
+                      >
+                        {log.type}
+                      </span>
+                      <span className="font-mono text-[11px] text-[#86868b] tabular-nums">
+                        {log.time}
+                      </span>
+                    </div>
+                    <p className="text-[#515154] text-xs">{log.msg}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between text-xs">
+                <span className="text-[#86868b]">
+                  {sandboxViolations >= 3
+                    ? 'Session auto-locked for faculty audit'
+                    : 'Auto-escalation at 3 violations'}
+                </span>
+                <button
+                  onClick={() => onNavigate('faculty')}
+                  className="font-semibold text-[#0071e3] hover:underline"
+                >
+                  Open Faculty Review &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* TAB 2: AI RUBRIC EVALUATOR */}
+        {activeDemoTab === 'rubric' && (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-[#1d1d1f]">
+                  Edit Sample Submission & Run Grading:
+                </span>
+                <div className="flex items-center gap-1 p-1 bg-[#f5f5f7] rounded-lg border border-black/[0.06]">
+                  <button
+                    onClick={() => {
+                      setSelectedPromptType('coding');
+                      setCandidateCode(
+`def two_sum(nums, target):
+    seen = {}
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i
+    return []`
+                      );
+                    }}
+                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                      selectedPromptType === 'coding'
+                        ? 'bg-white text-[#1d1d1f] shadow-xs'
+                        : 'text-[#515154]'
+                    }`}
+                  >
+                    Python Algorithm
+                  </button>
+                  <button
+                    onClick={() => {
+                      setSelectedPromptType('descriptive');
+                      setCandidateCode(
+`Atomicity ensures transactions complete entirely or roll back via Write-Ahead Logging (WAL). Consistency maintains database schema invariants. Isolation prevents dirty or phantom reads through MVCC and locking. Durability guarantees committed records survive system failure on persistent storage.`
+                      );
+                    }}
+                    className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                      selectedPromptType === 'descriptive'
+                        ? 'bg-white text-[#1d1d1f] shadow-xs'
+                        : 'text-[#515154]'
+                    }`}
+                  >
+                    Systems Essay
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-2xl overflow-hidden border border-black/[0.08]">
+                <div className="bg-[#1d1d1f] px-4 py-2.5 flex items-center justify-between text-xs text-white/75 font-mono">
+                  <span>{selectedPromptType === 'coding' ? 'two_sum.py' : 'acid_guarantees.txt'}</span>
+                  <span>Interactive Editor</span>
+                </div>
+                <textarea
+                  value={candidateCode}
+                  onChange={(e) => setCandidateCode(e.target.value)}
+                  rows={8}
+                  className="w-full font-mono text-xs p-4 bg-[#141416] text-emerald-300 focus:outline-none resize-none leading-relaxed"
+                  spellCheck={false}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-[#86868b]">
+                  Try replacing the hash map with a nested loop to compare rubric penalties.
+                </span>
+                <button
+                  onClick={handleRunEvaluation}
+                  disabled={evaluating}
+                  className="px-5 py-2.5 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-semibold transition-all flex items-center gap-1.5 disabled:opacity-50 whitespace-nowrap shrink-0"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>{evaluating ? 'Evaluating...' : 'Evaluate with AI Rubric'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] p-6 space-y-5">
+              <div className="flex items-center justify-between pb-3 border-b border-black/[0.06]">
+                <div>
+                  <span className="text-xs text-[#86868b] block">Awarded Score</span>
+                  <span className="text-2xl font-bold text-[#0071e3] tabular-nums">
+                    {evalResult.score} / {evalResult.maxScore} pts
+                  </span>
+                </div>
+                <span className="text-xs font-semibold text-[#34c759]">
+                  Rubric Verified
+                </span>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                <div>
+                  <div className="flex justify-between text-[#515154] mb-1">
+                    <span>Technical Accuracy</span>
+                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                      {evalResult.breakdown.accuracy} / 10
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-black/[0.08] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#0071e3] rounded-full transition-all duration-300"
+                      style={{ width: `${(evalResult.breakdown.accuracy / 10) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[#515154] mb-1">
+                    <span>Reasoning & Complexity</span>
+                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                      {evalResult.breakdown.reasoning} / 10
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-black/[0.08] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#34c759] rounded-full transition-all duration-300"
+                      style={{ width: `${(evalResult.breakdown.reasoning / 10) * 100}%` }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex justify-between text-[#515154] mb-1">
+                    <span>Implementation Depth</span>
+                    <span className="font-semibold text-[#1d1d1f] tabular-nums">
+                      {evalResult.breakdown.depth} / 10
+                    </span>
+                  </div>
+                  <div className="w-full h-1.5 bg-black/[0.08] rounded-full overflow-hidden">
+                    <div
+                      className="h-full bg-[#5856d6] rounded-full transition-all duration-300"
+                      style={{ width: `${(evalResult.breakdown.depth / 10) * 100}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="p-4 rounded-xl bg-white border border-black/[0.04] text-xs space-y-2">
+                <span className="font-semibold text-[#1d1d1f] block">Evaluator Feedback</span>
+                <p className="text-[#515154] leading-relaxed">{evalResult.feedback}</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 6. PARTICIPATING INSTITUTIONS & SECURITY COMPLIANCE */}
+      <section className="rounded-3xl bg-white border border-black/[0.06] p-6 sm:p-10 space-y-8">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-black/[0.06]">
+          <div className="space-y-1">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Institutional Benchmarks
+            </div>
+            <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#1d1d1f]">
+              Trusted across Tamil Nadu campuses.
+            </h2>
+            <p className="text-xs text-[#86868b]">
+              Explore live cohort averages across autonomous, government, and national institutions.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-[#f5f5f7] rounded-xl border border-black/[0.06]">
+            {districtFilters.map((d) => (
+              <button
+                key={d}
+                onClick={() => setActiveDistrict(d)}
+                className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+                  activeDistrict === d
+                    ? 'bg-white text-[#1d1d1f] shadow-xs'
+                    : 'text-[#515154] hover:text-[#1d1d1f]'
+                }`}
+              >
+                {d}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {topColleges.map((col) => (
+            <div
+              key={col.id}
+              className="p-5 rounded-2xl bg-[#f5f5f7] border border-black/[0.04] flex flex-col justify-between space-y-4"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-2 text-xs text-[#86868b]">
+                  <span className="font-mono">{col.code}</span>
+                  <span aria-hidden="true">·</span>
+                  <span>NAAC {col.naacGrade}</span>
+                  {col.nirfRank && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span>NIRF #{col.nirfRank}</span>
+                    </>
+                  )}
+                </div>
+                <h4 className="font-bold text-sm text-[#1d1d1f] line-clamp-2">{col.name}</h4>
+                <p className="text-xs text-[#86868b]">
+                  {col.city}, {col.district}
+                </p>
+              </div>
+
+              <div className="pt-3 border-t border-black/[0.06] flex items-center justify-between text-xs tabular-nums">
+                <div>
+                  <span className="text-[#86868b] block text-[11px]">Assessed</span>
+                  <span className="font-semibold text-[#1d1d1f]">
+                    {col.totalStudentsAssessed.toLocaleString()} students
+                  </span>
+                </div>
+                <div className="text-right">
+                  <span className="text-[#86868b] block text-[11px]">Avg Score</span>
+                  <span className="font-bold text-[#0071e3] text-sm">{col.averageScore}%</span>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Security & Architecture Standards Bar */}
+        <div className="pt-6 border-t border-black/[0.06] grid grid-cols-2 lg:grid-cols-4 gap-6 text-xs">
+          <div className="space-y-1">
+            <span className="font-semibold text-[#1d1d1f] block">Cloud Firestore Authority</span>
+            <span className="text-[#86868b]">Role-based multi-college access rules and immutable audit records</span>
+          </div>
+          <div className="space-y-1">
+            <span className="font-semibold text-[#1d1d1f] block">Faculty Drive Ownership</span>
+            <span className="text-[#86868b]">Each educator stores question papers & sheets strictly in their own Google Drive</span>
+          </div>
+          <div className="space-y-1">
+            <span className="font-semibold text-[#1d1d1f] block">Owner Audit Spreadsheet</span>
+            <span className="text-[#86868b]">Administrative governance actions mirror cleanly to the Owner’s Google Sheet</span>
+          </div>
+          <div className="space-y-1">
+            <span className="font-semibold text-[#1d1d1f] block">AI Human-Potential Rubric</span>
+            <span className="text-[#86868b]">Server-side Gemini evaluation with constructive student growth insights</span>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. COMPANY ONBOARDING & WORKSPACE LAUNCHPAD */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+        {/* Left: Workspace Quick Switcher */}
+        <div className="lg:col-span-7 rounded-3xl bg-white border border-black/[0.06] p-8 sm:p-10 flex flex-col justify-between space-y-6">
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Interactive Platform Preview
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-[#1d1d1f]">
+              Launch any role in the live workspace.
+            </h2>
+            <p className="text-xs sm:text-sm text-[#515154]">
+              Explore Talent IQ firsthand by stepping into any of the four operational portals currently running in this preview.
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              onClick={() => onLaunchStudentTest(heroExam.id)}
+              className="p-5 rounded-2xl bg-[#f5f5f7] hover:bg-[#ebebf0] border border-black/[0.04] text-left transition-colors space-y-2"
+            >
+              <div className="flex items-center justify-between text-[#0071e3]">
+                <Laptop className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-[#1d1d1f]">Student Exam Portal</h3>
+              <p className="text-xs text-[#515154]">
+                Take a proctored test with countdown timer and webcam verification.
+              </p>
+            </button>
+
+            <button
+              onClick={() => onNavigate('faculty')}
+              className="p-5 rounded-2xl bg-[#f5f5f7] hover:bg-[#ebebf0] border border-black/[0.04] text-left transition-colors space-y-2"
+            >
+              <div className="flex items-center justify-between text-[#0071e3]">
+                <GraduationCap className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-[#1d1d1f]">Faculty Studio & Drive</h3>
+              <p className="text-xs text-[#515154]">
+                Author question papers, configure AI rubrics, and audit malpractice logs.
+              </p>
+            </button>
+
+            <button
+              onClick={() => onNavigate('public')}
+              className="p-5 rounded-2xl bg-[#f5f5f7] hover:bg-[#ebebf0] border border-black/[0.04] text-left transition-colors space-y-2"
+            >
+              <div className="flex items-center justify-between text-[#0071e3]">
+                <Building2 className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-[#1d1d1f]">Tamil Nadu Colleges</h3>
+              <p className="text-xs text-[#515154]">
+                Inspect district-wise benchmarks, NAAC grades, and institutional scores.
+              </p>
+            </button>
+
+            <button
+              onClick={() => onNavigate('admin')}
+              className="p-5 rounded-2xl bg-[#f5f5f7] hover:bg-[#ebebf0] border border-black/[0.04] text-left transition-colors space-y-2"
+            >
+              <div className="flex items-center justify-between text-[#0071e3]">
+                <ShieldCheck className="w-5 h-5" />
+                <ArrowRight className="w-4 h-4" />
+              </div>
+              <h3 className="font-bold text-sm text-[#1d1d1f]">Super Admin Console</h3>
+              <p className="text-xs text-[#515154]">
+                Manage college registrations, faculty accounts, and global system policies.
+              </p>
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Request Institutional Pilot / Contact Talent IQ */}
+        <div className="lg:col-span-5 rounded-3xl bg-white border border-black/[0.06] p-8 sm:p-10 flex flex-col justify-between space-y-6">
+          <div className="space-y-2">
+            <div className="text-xs font-semibold text-[#0071e3]">
+              Partner With Talent IQ
+            </div>
+            <h2 className="text-2xl font-bold tracking-tight text-[#1d1d1f]">
+              Schedule an institutional briefing.
+            </h2>
+            <p className="text-xs text-[#515154]">
+              Ready to deploy standardized assessments and AI rubric grading at your college or university? Request a pilot onboarding session.
+            </p>
+          </div>
+
+          {inquirySubmitted ? (
+            <div className="p-6 rounded-2xl bg-[#f5f5f7] border border-black/[0.06] space-y-3">
+              <div className="flex items-center gap-2 text-[#34c759] font-semibold text-sm">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>Briefing Request Received</span>
+              </div>
+              <p className="text-xs text-[#515154] leading-relaxed">
+                Thank you, <strong>{inquiryForm.fullName}</strong>. Our Tamil Nadu academic onboarding team has logged your request for{' '}
+                <strong>{inquiryForm.institution}</strong> and will reach out to{' '}
+                <span className="font-mono">{inquiryForm.email}</span> within 24 hours.
+              </p>
+              <button
+                onClick={() => {
+                  setInquirySubmitted(false);
+                  setInquiryForm({
+                    fullName: '',
+                    institution: '',
+                    email: '',
+                    role: 'Controller of Examinations'
+                  });
+                }}
+                className="text-xs font-semibold text-[#0071e3] hover:underline"
+              >
+                Submit another inquiry
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleInquirySubmit} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-[#1d1d1f] mb-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  value={inquiryForm.fullName}
+                  onChange={(e) => setInquiryForm({ ...inquiryForm, fullName: e.target.value })}
+                  placeholder="Dr. Rajeshwari Sundaram"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-[#0071e3]"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-[#1d1d1f] mb-1">
+                  College or University
+                </label>
+                <input
+                  type="text"
+                  value={inquiryForm.institution}
+                  onChange={(e) => setInquiryForm({ ...inquiryForm, institution: e.target.value })}
+                  placeholder="PSG College of Technology, Coimbatore"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-[#0071e3]"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-[#1d1d1f] mb-1">
+                    Official Email
+                  </label>
+                  <input
+                    type="email"
+                    value={inquiryForm.email}
+                    onChange={(e) => setInquiryForm({ ...inquiryForm, email: e.target.value })}
+                    placeholder="dean@institution.edu"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-[#0071e3]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#1d1d1f] mb-1">
+                    Role
+                  </label>
+                  <select
+                    value={inquiryForm.role}
+                    onChange={(e) => setInquiryForm({ ...inquiryForm, role: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-xl bg-[#f5f5f7] border border-black/[0.08] text-xs text-[#1d1d1f] focus:outline-none focus:ring-2 focus:ring-[#0071e3]"
+                  >
+                    <option>Controller of Examinations</option>
+                    <option>Dean / Principal</option>
+                    <option>Head of Department</option>
+                    <option>Faculty Coordinator</option>
+                  </select>
+                </div>
+              </div>
+
+              {inquiryError && (
+                <p className="text-xs text-[#ff3b30] font-medium">{inquiryError}</p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full py-3 rounded-full bg-[#0071e3] hover:bg-[#0077ed] text-white text-xs font-semibold transition-all flex items-center justify-center gap-2"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>Request Institutional Demo</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+};

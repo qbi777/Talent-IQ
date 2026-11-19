@@ -1,0 +1,6 @@
+{
+  "name": "Talent-IQ",
+  "description": "Precision online examination studio with AI question generation, Google Drive storage, zero-login student testing, automated grading, and Google Sheets analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
