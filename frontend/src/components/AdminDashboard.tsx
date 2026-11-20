@@ -14,9 +14,10 @@ import {
   Plus,
   Search,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
-import { adminApi, type AdminExamSummary } from '../services/api';
+import { adminApi, type AdminExamSummary, type Faculty } from '../services/api';
 import { getAccessToken } from '../services/firebaseAuth';
 import {
   saveExamBundleToDriveAndSheets,
@@ -39,7 +40,8 @@ interface AdminDashboardProps {
 type AdminView =
   | { type: 'list' }
   | { type: 'editor'; exam: Exam }
-  | { type: 'results'; examId: string };
+  | { type: 'results'; examId: string }
+  | { type: 'faculty' };
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   user,
@@ -69,6 +71,16 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const [isDeleting, setIsDeleting] = useState(false);
   const [syncingExamId, setSyncingExamId] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+    // Faculty Management
+  const [faculty, setFaculty] = useState<Faculty[]>([]);
+  const [isFacultyLoading, setIsFacultyLoading] = useState(false);
+  const [facultyError, setFacultyError] = useState<string | null>(null);
+
+  const [collegeName, setCollegeName] = useState('');
+  const [facultyName, setFacultyName] = useState('');
+  const [facultyEmail, setFacultyEmail] = useState('');
+  const [isCreatingFaculty, setIsCreatingFaculty] = useState(false);
+  const [facultyMessage, setFacultyMessage] = useState<string | null>(null);
 
   const loadExams = useCallback(async () => {
     setIsLoading(true);
@@ -80,6 +92,21 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setError(err instanceof Error ? err.message : 'Failed to load examinations.');
     } finally {
       setIsLoading(false);
+    }
+  }, []);
+    const loadFaculty = useCallback(async () => {
+    setIsFacultyLoading(true);
+    setFacultyError(null);
+
+    try {
+      const res = await adminApi.listFaculty();
+      setFaculty(res.faculty);
+    } catch (err) {
+      setFacultyError(
+        err instanceof Error ? err.message : 'Failed to load faculty.'
+      );
+    } finally {
+      setIsFacultyLoading(false);
     }
   }, []);
 
@@ -125,6 +152,39 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
       setError(err instanceof Error ? err.message : 'Failed to create examination.');
     } finally {
       setIsCreating(false);
+    }
+  };
+    const handleCreateFaculty = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!collegeName.trim() || !facultyName.trim() || !facultyEmail.trim()) {
+      setFacultyError('Please fill in all fields.');
+      return;
+    }
+
+    setIsCreatingFaculty(true);
+    setFacultyError(null);
+    setFacultyMessage(null);
+
+    try {
+      await adminApi.createFaculty({
+        collegeName: collegeName.trim(),
+        facultyName: facultyName.trim(),
+        email: facultyEmail.trim().toLowerCase(),
+      });
+
+      setCollegeName('');
+      setFacultyName('');
+      setFacultyEmail('');
+      setFacultyMessage('Faculty member added successfully.');
+
+      await loadFaculty();
+    } catch (err) {
+      setFacultyError(
+        err instanceof Error ? err.message : 'Failed to create faculty member.'
+      );
+    } finally {
+      setIsCreatingFaculty(false);
     }
   };
 
@@ -254,6 +314,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             Talent-IQ
           </button>
+          <button
+  type="button"
+  onClick={() => {
+    setView({ type: 'faculty' });
+    loadFaculty();
+  }}
+  className={`hover:text-[#1D1D1F] transition-colors whitespace-nowrap shrink-0 ${
+    view.type === 'faculty' ? 'text-[#1D1D1F] font-semibold' : ''
+  }`}
+>
+  Faculty
+</button>
 
           <nav className="hidden md:flex items-center gap-6 text-xs font-medium text-[#6E6E73]">
             {onGoHome && (
@@ -333,9 +405,132 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               setView({ type: 'list' });
               loadExams();
             }}
-            onEditExam={(exam) => setView({ type: 'editor', exam })}
+                        onEditExam={(exam) => setView({ type: 'editor', exam })}
           />
+        ) : view.type === 'faculty' ? (
+          <div className="mx-auto max-w-7xl px-6 py-9 space-y-6">
+            <div>
+              <h1 className="font-display text-3xl font-bold tracking-tight text-[#1D1D1F]">
+                Faculty Management
+              </h1>
+              <p className="text-sm text-[#6E6E73] mt-1">
+                Add faculty members and manage their records.
+              </p>
+            </div>
+
+            <div className="apple-card-static p-6 space-y-5">
+              <h2 className="text-lg font-semibold text-[#1D1D1F]">
+                Add New Faculty
+              </h2>
+
+              <form onSubmit={handleCreateFaculty} className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    College Name
+                  </label>
+                  <input
+                    type="text"
+                    value={collegeName}
+                    onChange={(e) => setCollegeName(e.target.value)}
+                    placeholder="Enter college name"
+                    className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Faculty Name
+                  </label>
+                  <input
+                    type="text"
+                    value={facultyName}
+                    onChange={(e) => setFacultyName(e.target.value)}
+                    placeholder="Enter faculty name"
+                    className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm"
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Faculty Gmail
+                  </label>
+                  <input
+                    type="email"
+                    value={facultyEmail}
+                    onChange={(e) => setFacultyEmail(e.target.value)}
+                    placeholder="example@gmail.com"
+                    className="w-full rounded-xl border border-black/10 bg-white px-4 py-3 text-sm"
+                    required
+                  />
+                </div>
+
+                {facultyError && (
+                  <p className="text-sm text-red-600">{facultyError}</p>
+                )}
+
+                {facultyMessage && (
+                  <p className="text-sm text-green-700">{facultyMessage}</p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isCreatingFaculty}
+                  className="apple-btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm disabled:opacity-50"
+                >
+                  {isCreatingFaculty ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  {isCreatingFaculty ? 'Adding Faculty...' : 'Add Faculty'}
+                </button>
+              </form>
+            </div>
+
+            <div className="apple-card-static p-6 space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-lg font-semibold text-[#1D1D1F]">
+                  Created Faculty
+                </h2>
+                <span className="text-sm text-[#6E6E73]">
+                  {faculty.length} members
+                </span>
+              </div>
+
+              {isFacultyLoading ? (
+                <p className="text-sm text-[#6E6E73]">Loading faculty...</p>
+              ) : faculty.length === 0 ? (
+                <p className="text-sm text-[#6E6E73]">
+                  No faculty members added yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-sm">
+                    <thead>
+                      <tr className="border-b border-black/10 text-[#6E6E73]">
+                        <th className="py-3 pr-4">College</th>
+                        <th className="py-3 pr-4">Faculty Name</th>
+                        <th className="py-3 pr-4">Gmail</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {faculty.map((member) => (
+                        <tr key={member.id} className="border-b border-black/5">
+                          <td className="py-3 pr-4">{member.collegeName}</td>
+                          <td className="py-3 pr-4">{member.facultyName}</td>
+                          <td className="py-3 pr-4">{member.email}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
         ) : (
+
           <div className="mx-auto max-w-7xl px-6 py-9 space-y-6">
             {/* Page Header & Workspace Connection */}
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

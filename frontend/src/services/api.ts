@@ -14,6 +14,13 @@ export interface AdminExamSummary extends Exam {
   pendingManualCount: number;
   unsyncedCount: number;
 }
+export interface Faculty {
+  id: string;
+  collegeName: string;
+  facultyName: string;
+  email: string;
+  createdAt: string;
+}
 
 async function adminFetch<T>(url: string, init?: RequestInit): Promise<T> {
   const idToken = await getFirebaseIdToken();
@@ -56,6 +63,18 @@ async function publicFetch<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const adminApi = {
+    listFaculty: () =>
+    adminFetch<{ faculty: Faculty[] }>('/api/admin/faculty'),
+
+  createFaculty: (data: {
+    collegeName: string;
+    facultyName: string;
+    email: string;
+  }) =>
+    adminFetch<{ faculty: Faculty }>('/api/admin/faculty', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
   listExams: () => adminFetch<{ exams: AdminExamSummary[] }>('/api/admin/exams'),
   createExam: (data: Partial<Exam>) =>
     adminFetch<{ exam: Exam }>('/api/admin/exams', {

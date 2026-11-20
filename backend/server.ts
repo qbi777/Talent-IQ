@@ -24,10 +24,20 @@ const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
 const FIREBASE_CONFIG_PATH = path.resolve(process.cwd(), 'firebase-applet-config.json');
 
+interface Faculty {
+  id: string;
+  collegeName: string;
+  facultyName: string;
+  email: string;
+  createdAt: string;
+}
+
 interface StoreData {
   exams: Exam[];
   submissions: Submission[];
+  faculty: Faculty[];
 }
+
 
 function ensureDirectories() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -37,7 +47,12 @@ function ensureDirectories() {
     fs.mkdirSync(UPLOADS_DIR, { recursive: true });
   }
   if (!fs.existsSync(STORE_PATH)) {
-    const initial: StoreData = { exams: [], submissions: [] };
+    const initial: StoreData = {
+
+      exams: [],
+      submissions: [],
+      faculty: [],
+   };
     fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), 'utf-8');
   }
 }
@@ -51,9 +66,10 @@ function readStore(): StoreData {
     return {
       exams: Array.isArray(parsed.exams) ? parsed.exams : [],
       submissions: Array.isArray(parsed.submissions) ? parsed.submissions : [],
+      faculty: Array.isArray(parsed.faculty) ? parsed.faculty : [],
     };
   } catch {
-    return { exams: [], submissions: [] };
+    return { exams: [], submissions: [], faculty: [] };
   }
 }
 
@@ -74,6 +90,7 @@ function loadFirebaseApiKey(): string {
 }
 
 const FIREBASE_API_KEY = loadFirebaseApiKey();
+const SUPER_ADMIN_EMAIL = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
 
 // Short-lived cache for verified Firebase ID tokens to avoid redundant Identity Toolkit calls
 const verifiedTokenCache = new Map<string, { email: string; name: string; uid: string; expiresAt: number }>();
@@ -86,15 +103,28 @@ interface AuthenticatedAdminRequest extends Request {
   };
 }
 
+
 async function requireSuperAdmin(req: AuthenticatedAdminRequest, res: Response, next: NextFunction) {
   const idToken = req.header('X-Admin-Id-Token');
+
   if (!idToken) {
     res.status(401).json({ error: 'Super Admin authentication required.' });
     return;
   }
 
+  if (!SUPER_ADMIN_EMAIL) {
+    res.status(500).json({ error: 'SUPER_ADMIN_EMAIL is not configured on the server.' });
+    return;
+  }
+
   const cached = verifiedTokenCache.get(idToken);
+
   if (cached && cached.expiresAt > Date.now()) {
+    if (cached.email.toLowerCase() !== SUPER_ADMIN_EMAIL) {
+      res.status(403).json({ error: 'Access denied. Super Admin privileges required.' });
+      return;
+    }
+
     req.adminUser = { uid: cached.uid, email: cached.email, name: cached.name };
     next();
     return;
@@ -123,9 +153,16 @@ async function requireSuperAdmin(req: AuthenticatedAdminRequest, res: Response, 
     const payload = (await verifyRes.json()) as {
       users?: Array<{ localId?: string; email?: string; displayName?: string }>;
     };
+
     const user = payload.users?.[0];
+
     if (!user?.localId || !user?.email) {
       res.status(401).json({ error: 'Unable to verify Super Admin identity.' });
+      return;
+    }
+
+    if (user.email.trim().toLowerCase() !== SUPER_ADMIN_EMAIL) {
+      res.status(403).json({ error: 'Access denied. Super Admin privileges required.' });
       return;
     }
 
@@ -147,6 +184,7 @@ async function requireSuperAdmin(req: AuthenticatedAdminRequest, res: Response, 
     res.status(500).json({ error: 'Failed to verify authentication token.' });
   }
 }
+
 
 function slugify(title: string): string {
   const base = title
@@ -720,6 +758,62 @@ async function startServer() {
 
     res.status(201).json({ exam });
   });
+
+  // Super Admin: Get all Faculty
+  app.get('/api/admin/faculty', requireSuperAdmin, (_req, res) => {
+    const store = readStore();
+
+    const faculty = [...store.faculty].sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+
+    res.json({ faculty });
+  });
+
+
+  // Super Admin: Create Faculty
+  app.post('/api/admin/faculty', requireSuperAdmin, (req, res) => {
+    const body = req.body as {
+      collegeName?: string;
+      facultyName?: string;
+      email?: string;
+    };
+
+    const collegeName = (body.collegeName || '').trim();
+    const facultyName = (body.facultyName || '').trim();
+    const email = (body.email || '').trim().toLowerCase();
+
+    if (!collegeName || !facultyName || !email) {
+      res.status(400).json({ error: 'College name, faculty name, and Gmail are required.' });
+      return;
+    }
+
+    if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
+      res.status(400).json({ error: 'Please enter a valid Gmail address.' });
+      return;
+    }
+
+    const store = readStore();
+
+    if (store.faculty.some((f) => f.email.toLowerCase() === email)) {
+      res.status(409).json({ error: 'A faculty member with this Gmail already exists.' });
+      return;
+    }
+
+    const faculty: Faculty = {
+      id: crypto.randomUUID(),
+      collegeName,
+      facultyName,
+      email,
+      createdAt: new Date().toISOString(),
+    };
+
+    store.faculty.push(faculty);
+    writeStore(store);
+
+    res.status(201).json({ faculty });
+  });
+
 
   // Admin: Get single exam
   app.get('/api/admin/exams/:id', requireSuperAdmin, (req, res) => {
