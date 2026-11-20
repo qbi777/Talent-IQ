@@ -5,6 +5,9 @@ import {
   onAuthStateChanged,
   signInWithPopup,
   signOut,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendEmailVerification,
   type User,
 } from 'firebase/auth';
 import firebaseConfig from '../../../firebase-applet-config.json';
@@ -81,4 +84,40 @@ export const getFirebaseIdToken = async (): Promise<string | null> => {
 export const logoutAdmin = async (): Promise<void> => {
   cachedAccessToken = null;
   await signOut(auth);
+};
+// Faculty: Create account using Gmail and password
+export const registerFacultyWithPassword = async (
+  email: string,
+  password: string
+): Promise<User> => {
+  const result = await createUserWithEmailAndPassword(
+    auth,
+    email.trim().toLowerCase(),
+    password
+  );
+
+  await sendEmailVerification(result.user);
+
+  await signOut(auth);
+
+  return result.user;
+};
+
+// Faculty: Sign in using Gmail and password
+export const facultySignIn = async (
+  email: string,
+  password: string
+): Promise<User> => {
+  const result = await signInWithEmailAndPassword(
+    auth,
+    email.trim().toLowerCase(),
+    password
+  );
+
+  if (!result.user.emailVerified) {
+    await signOut(auth);
+    throw new Error('Please verify your email before signing in.');
+  }
+
+  return result.user;
 };

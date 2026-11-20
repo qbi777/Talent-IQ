@@ -5,12 +5,14 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { AdminLoginView } from './components/AdminLoginView';
 import { AppleAmbientBackdrop } from './components/AppleAmbientBackdrop';
 import { HomePage } from './components/HomePage';
+import { FacultyLoginView } from './components/FacultyLoginView';
 import { StudentPortal } from './components/StudentPortal';
 import { googleSignIn, initAuth, logoutAdmin } from './services/firebaseAuth';
-
+import { authApi, type AuthenticatedUser } from './services/api';
 type AppRoute =
   | { type: 'home' }
   | { type: 'admin' }
+  | { type: 'faculty' }
   | { type: 'student'; slug: string };
 
 function parseLocationRoute(): AppRoute {
@@ -26,6 +28,9 @@ function parseLocationRoute(): AppRoute {
   if (window.location.pathname.startsWith('/admin')) {
     return { type: 'admin' };
   }
+  if (window.location.pathname.startsWith('/faculty')) {
+    return { type: 'faculty' };
+  }
   return { type: 'home' };
 }
 
@@ -34,6 +39,7 @@ export default function App() {
 
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [currentUser, setCurrentUser] = useState<AuthenticatedUser | null>(null);
   const [hasDriveToken, setHasDriveToken] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
@@ -42,6 +48,8 @@ export default function App() {
     let targetUrl = '/';
     if (nextRoute.type === 'admin') {
       targetUrl = '/admin';
+    } else if (nextRoute.type === 'faculty') {
+      targetUrl = '/faculty';
     } else if (nextRoute.type === 'student') {
       targetUrl = `/exam/${encodeURIComponent(nextRoute.slug)}`;
     }
@@ -60,15 +68,43 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  useEffect(() => {
-    if (route.type === 'student') return;
-    const unsubscribe = initAuth((firebaseUser, tokenAvailable) => {
-      setUser(firebaseUser);
-      setHasDriveToken(tokenAvailable);
+  
+useEffect(() => {
+  if (route.type === 'student') return;
+
+  const unsubscribe = initAuth((firebaseUser, tokenAvailable) => {
+    setUser(firebaseUser);
+    setHasDriveToken(tokenAvailable);
+
+    if (!firebaseUser) {
+      setCurrentUser(null);
       setAuthReady(true);
-    });
-    return () => unsubscribe();
-  }, [route.type]);
+      return;
+    }
+
+    setAuthReady(false);
+
+    authApi.getCurrentUser()
+      .then((authenticatedUser) => {
+        setCurrentUser(authenticatedUser);
+        setAuthError(null);
+      })
+      .catch((err) => {
+        setCurrentUser(null);
+        setAuthError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to verify your account.'
+        );
+      })
+      .finally(() => {
+        setAuthReady(true);
+      });
+  });
+
+  return () => unsubscribe();
+}, [route.type]);
+
 
   const handleSignIn = async (): Promise<string | null> => {
     setIsLoggingIn(true);
@@ -77,6 +113,8 @@ export default function App() {
       const res = await googleSignIn();
       setUser(res.user);
       setHasDriveToken(true);
+      const authenticatedUser = await authApi.getCurrentUser();
+      setCurrentUser(authenticatedUser);
       return res.accessToken;
     } catch (err) {
       const msg =
@@ -91,6 +129,7 @@ export default function App() {
   const handleSignOut = async () => {
     await logoutAdmin();
     setUser(null);
+    setCurrentUser(null);
     setHasDriveToken(false);
     navigate({ type: 'home' });
   };
@@ -121,6 +160,12 @@ export default function App() {
         Initializing Talent-IQ...
       </div>
     );
+  } else if (route.type === 'faculty' && !user) {
+    content = (
+      <FacultyLoginView
+        onBackHome={() => navigate({ type: 'home' })}
+      />
+    );
   } else if (!user) {
     content = (
       <AdminLoginView
@@ -132,17 +177,52 @@ export default function App() {
         error={authError}
       />
     );
-  } else {
-    content = (
-      <AdminDashboard
-        user={user}
-        hasDriveToken={hasDriveToken}
-        onReconnectDrive={handleSignIn}
-        onSignOut={handleSignOut}
-        onGoHome={() => navigate({ type: 'home' })}
-      />
-    );
-  }
+  
+} else if (!currentUser) {
+  content = (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center">
+      <h2 className="text-xl font-semibold">Access Denied</h2>
+      <p className="text-sm text-[#6E6E73]">
+        {authError || 'Your account is not authorized.'}
+      </p>
+      <button
+        onClick={handleSignOut}
+        className="rounded-lg bg-[#0071E3] px-5 py-2 text-white"
+      >
+        Sign Out
+      </button>
+    </div>
+  );
+} else if (currentUser.role === 'super_admin') {
+  content = (
+    <AdminDashboard
+      user={user}
+      hasDriveToken={hasDriveToken}
+      onReconnectDrive={handleSignIn}
+      onSignOut={handleSignOut}
+      onGoHome={() => navigate({ type: 'home' })}
+    />
+  );
+} else {
+  content = (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center">
+      <h2 className="text-xl font-semibold">Faculty Account Verified</h2>
+      <p className="text-sm text-[#6E6E73]">
+        Welcome, {currentUser.name}!
+      </p>
+      <p className="text-sm text-[#6E6E73]">
+        Your faculty dashboard will be available soon.
+      </p>
+      <button
+        onClick={handleSignOut}
+        className="rounded-lg bg-[#0071E3] px-5 py-2 text-white"
+      >
+        Sign Out
+      </button>
+    </div>
+  );
+}
+
 
   return (
     <div className="relative isolate min-h-screen">

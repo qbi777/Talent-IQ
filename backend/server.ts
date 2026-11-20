@@ -770,6 +770,119 @@ async function startServer() {
     res.json({ faculty });
   });
 
+// Check whether an email is registered as Faculty
+app.post('/api/auth/faculty-registration-check', (req, res) => {
+  const email = String(req.body?.email || '').trim().toLowerCase();
+
+  if (!email || !/^[^\s@]+@gmail\.com$/i.test(email)) {
+    res.status(400).json({ error: 'Please enter a valid Gmail address.' });
+    return;
+  }
+
+  const store = readStore();
+
+  const faculty = store.faculty.find(
+    (f) => f.email.trim().toLowerCase() === email
+  );
+
+  if (!faculty) {
+    res.status(403).json({
+      error: 'This Gmail is not registered by the Super Admin.',
+    });
+    return;
+  }
+
+  res.json({ eligible: true });
+});
+
+
+// Authentication: Identify Super Admin or registered Faculty
+app.get('/api/auth/me', async (req, res) => {
+  const idToken = req.header('X-Admin-Id-Token');
+
+  if (!idToken) {
+    res.status(401).json({ error: 'Authentication required.' });
+    return;
+  }
+
+  if (!FIREBASE_API_KEY) {
+    res.status(500).json({ error: 'Firebase configuration is missing.' });
+    return;
+  }
+
+  try {
+    const verifyRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+
+    if (!verifyRes.ok) {
+      res.status(401).json({ error: 'Invalid or expired login session.' });
+      return;
+    }
+
+    const payload = (await verifyRes.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        displayName?: string;
+        emailVerified?: boolean;
+      }>;
+    };
+
+    const user = payload.users?.[0];
+
+    if (!user?.localId || !user.email) {
+      res.status(401).json({ error: 'Unable to verify user identity.' });
+      return;
+    }
+
+    if (!user.emailVerified) {
+      res.status(403).json({ error: 'Please verify your email address first.' });
+      return;
+    }
+
+    const email = user.email.trim().toLowerCase();
+
+    if (email === SUPER_ADMIN_EMAIL.trim().toLowerCase()) {
+      res.json({
+        role: 'super_admin',
+        email,
+        name: user.displayName || email,
+      });
+      return;
+    }
+
+    const store = readStore();
+    const faculty = store.faculty.find(
+      (f) => f.email.trim().toLowerCase() === email
+    );
+
+    if (!faculty) {
+      res.status(403).json({
+        error: 'Your Gmail is not registered by the Super Admin.',
+      });
+      return;
+    }
+
+    res.json({
+      role: 'faculty',
+      email,
+      name: faculty.facultyName,
+      collegeName: faculty.collegeName,
+    });
+  } catch (err) {
+    console.error('User authentication error:', err);
+    res.status(500).json({ error: 'Failed to verify user authentication.' });
+  }
+});
+
+
+
 
   // Super Admin: Create Faculty
   app.post('/api/admin/faculty', requireSuperAdmin, (req, res) => {

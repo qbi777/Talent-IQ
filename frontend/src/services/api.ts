@@ -161,7 +161,60 @@ export const adminApi = {
     a.remove();
     URL.revokeObjectURL(url);
   },
+  
 };
+
+export interface AuthenticatedUser {
+  role: 'super_admin' | 'faculty';
+  email: string;
+  name: string;
+  collegeName?: string;
+}
+
+
+export const authApi = {
+  getCurrentUser: async (): Promise<AuthenticatedUser> => {
+    const idToken = await getFirebaseIdToken();
+
+    if (!idToken) {
+      throw new Error('Please sign in again.');
+    }
+
+    const res = await fetch('/api/auth/me', {
+      headers: {
+        'X-Admin-Id-Token': idToken,
+      },
+    });
+
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      throw new Error(payload.error || 'Authentication failed.');
+    }
+
+    return (await res.json()) as AuthenticatedUser;
+  },
+
+  checkFacultyRegistration: async (email: string): Promise<void> => {
+    const res = await fetch('/api/auth/faculty-registration-check', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ email }),
+    });
+
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => ({}))) as {
+        error?: string;
+      };
+      throw new Error(payload.error || 'Faculty registration check failed.');
+    }
+  },
+};
+
+
 
 export interface PublicOverviewExam {
   id: string;
