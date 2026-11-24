@@ -11,7 +11,7 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import { adminApi } from '../services/api';
+import { adminApi, facultyApi } from '../services/api';
 import { getAccessToken } from '../services/firebaseAuth';
 import { syncResultsToGoogleSheets, WorkspaceAuthError } from '../services/googleWorkspace';
 import type { Exam, ExamStatistics, Question, Submission } from '../types';
@@ -23,8 +23,8 @@ interface ResultsDashboardProps {
   onReconnectDrive: () => Promise<string | null>;
   onBack: () => void;
   onEditExam: (exam: Exam) => void;
+  role?: 'admin' | 'faculty';
 }
-
 function formatDuration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const mins = Math.floor(s / 60);
@@ -57,6 +57,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
   onReconnectDrive,
   onBack,
   onEditExam,
+  role = 'admin',
 }) => {
   const [exam, setExam] = useState<Exam | null>(null);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -81,8 +82,8 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     setIsLoading(true);
     setError(null);
     try {
-      const data = await adminApi.getResults(examId);
-      setExam(data.exam);
+      const api = role === 'faculty' ? facultyApi : adminApi;
+      const data = await api.getResults(examId);
       setSubmissions(data.submissions);
       setStatistics(data.statistics);
     } catch (err) {
@@ -90,8 +91,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
     } finally {
       setIsLoading(false);
     }
-  }, [examId]);
-
+  }, [examId, role]);
   useEffect(() => {
     loadResults();
   }, [loadResults]);
@@ -171,6 +171,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
         setIsSavingEvaluation(false);
         return;
       }
+      if (role === 'faculty') return;
 
       const res = await adminApi.evaluateSubmission(selectedSubmission.id, payload);
       setSubmissions((prev) =>
@@ -204,6 +205,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
       if (!token) {
         throw new Error('Google Sheets permission is required to sync results.');
       }
+      if (role === 'faculty') return;
 
       const sheetMeta = await syncResultsToGoogleSheets(token, exam, submissions, statistics);
       await adminApi.markSynced(
@@ -311,7 +313,13 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
 
           <button
             type="button"
-            onClick={() => adminApi.downloadCsv(exam.id, exam.slug)}
+            onClick={() => {
+  if (role === 'faculty') {
+    void facultyApi.downloadCsv(exam.id, exam.slug);
+  } else {
+    void adminApi.downloadCsv(exam.id, exam.slug);
+  }
+}}
             disabled={submissions.length === 0}
             className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.12] bg-white px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] hover:bg-[#F5F5F7] transition-colors disabled:opacity-50 whitespace-nowrap shrink-0"
           >
@@ -319,7 +327,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             Download CSV
           </button>
 
-          {exam.spreadsheetUrl && (
+          {role === 'admin' && exam.spreadsheetUrl && (
             <a
               href={exam.spreadsheetUrl}
               target="_blank"
@@ -330,6 +338,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
               Open Google Sheet
             </a>
           )}
+          {role === 'admin' && (
 
           <button
             type="button"
@@ -345,6 +354,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
             {hasDriveToken ? 'Sync to Google Sheets' : 'Connect & Sync Sheets'}
             {unsyncedCount > 0 && ` (${unsyncedCount})`}
           </button>
+          )}
 
           <button
             type="button"
@@ -369,7 +379,9 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
         </div>
       )}
 
-      {submissions.length > 0 && (!exam.spreadsheetId || unsyncedCount > 0) && (
+      {role === 'admin' &&
+  submissions.length > 0 &&
+  (!exam.spreadsheetId || unsyncedCount > 0) && (
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-[#B25000]/20 bg-[#FFF4E5] px-5 py-3.5 text-sm text-[#7A3500]">
           <div>
             <p className="font-semibold">
@@ -580,75 +592,87 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
                 </div>
               </div>
             </div>
+<div className="overflow-x-auto">
+  <table className="w-full text-left text-sm">
+    <thead className="border-b border-black/[0.06] bg-[#F5F5F7]/70 text-xs font-semibold text-[#6E6E73]">
+      <tr>
+        <th className="px-5 py-3">Student</th>
+        <th className="px-5 py-3">Register No.</th>
+        <th className="px-5 py-3">Submitted</th>
+        <th className="px-5 py-3 text-right">Time Spent</th>
+        <th className="px-5 py-3 text-right">Marks</th>
+        <th className="px-5 py-3 text-right">Percentage</th>
+        <th className="px-5 py-3">Evaluation</th>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="border-b border-black/[0.06] bg-[#F5F5F7]/70 text-xs font-semibold text-[#6E6E73]">
-                  <tr>
-                    <th className="px-5 py-3">Student</th>
-                    <th className="px-5 py-3">Register No.</th>
-                    <th className="px-5 py-3">Submitted</th>
-                    <th className="px-5 py-3 text-right">Time Spent</th>
-                    <th className="px-5 py-3 text-right">Marks</th>
-                    <th className="px-5 py-3 text-right">Percentage</th>
-                    <th className="px-5 py-3">Evaluation</th>
-                    <th className="px-5 py-3 text-right">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-black/[0.05]">
-                  {filteredSubmissions.map((sub) => (
-                    <tr key={sub.id} className="hover:bg-[#F5F5F7]/60 transition-colors">
-                      <td className="px-5 py-3.5 font-medium text-[#1D1D1F]">
-                        {sub.studentName}
-                      </td>
-                      <td className="px-5 py-3.5 font-mono text-xs text-[#6E6E73]">
-                        {sub.registerNumber}
-                      </td>
-                      <td className="px-5 py-3.5 text-xs text-[#86868B] tabular-nums">
-                        {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : '—'}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-mono text-xs tabular-nums text-[#6E6E73]">
-                        {formatDuration(sub.totalTimeSpentSeconds)}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-[#1D1D1F]">
-                        {sub.totalMarksObtained} / {sub.maxMarks}
-                      </td>
-                      <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-[#1D1D1F]">
-                        {sub.percentage}%
-                      </td>
-                      <td className="px-5 py-3.5 text-xs">
-                        {sub.evaluationStatus === 'pending_manual' ? (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#B25000]">
-                            <Clock className="h-3.5 w-3.5" />
-                            Pending Review
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 font-medium text-[#248A3D]">
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Evaluated
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3.5 text-right">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedSubmissionId(sub.id)}
-                          className="rounded-full border border-black/[0.1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] hover:bg-[#0071E3]/[0.06] transition-colors whitespace-nowrap"
-                        >
-                          Review &amp; Grade
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        {role === 'admin' && (
+          <th className="px-5 py-3 text-right">Action</th>
+        )}
+      </tr>
+    </thead>
+
+    <tbody className="divide-y divide-black/[0.05]">
+      {filteredSubmissions.map((sub) => (
+        <tr key={sub.id} className="hover:bg-[#F5F5F7]/60 transition-colors">
+          <td className="px-5 py-3.5 font-medium text-[#1D1D1F]">
+            {sub.studentName}
+          </td>
+
+          <td className="px-5 py-3.5 font-mono text-xs text-[#6E6E73]">
+            {sub.registerNumber}
+          </td>
+
+          <td className="px-5 py-3.5 text-xs text-[#86868B] tabular-nums">
+            {sub.submittedAt ? new Date(sub.submittedAt).toLocaleString() : '—'}
+          </td>
+
+          <td className="px-5 py-3.5 text-right font-mono text-xs tabular-nums text-[#6E6E73]">
+            {formatDuration(sub.totalTimeSpentSeconds)}
+          </td>
+
+          <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-[#1D1D1F]">
+            {sub.totalMarksObtained} / {sub.maxMarks}
+          </td>
+
+          <td className="px-5 py-3.5 text-right font-mono text-xs font-semibold tabular-nums text-[#1D1D1F]">
+            {sub.percentage}%
+          </td>
+
+          <td className="px-5 py-3.5 text-xs">
+            {sub.evaluationStatus === 'pending_manual' ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#B25000]">
+                <Clock className="h-3.5 w-3.5" />
+                Pending Review
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 font-medium text-[#248A3D]">
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                Evaluated
+              </span>
+            )}
+          </td>
+
+          {role === 'admin' && (
+            <td className="px-5 py-3.5 text-right">
+              <button
+                type="button"
+                onClick={() => setSelectedSubmissionId(sub.id)}
+                className="rounded-full border border-black/[0.1] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0071E3] hover:bg-[#0071E3]/[0.06] transition-colors whitespace-nowrap"
+              >
+                Review &amp; Grade
+              </button>
+            </td>
+          )}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
           </div>
         </>
       )}
 
       {/* Individual Submission Review & Manual Grading Drawer */}
-      {selectedSubmission && (
+      {role === 'admin' && selectedSubmission && (
         <div
           className="fixed inset-0 z-50 flex justify-end bg-black/30 backdrop-blur-md"
           role="dialog"
@@ -834,6 +858,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
           </div>
         </div>
       )}
+     {role === 'admin' && (
 
       <ConfirmModal
         isOpen={showSheetSyncConfirm}
@@ -848,6 +873,7 @@ export const ResultsDashboard: React.FC<ResultsDashboardProps> = ({
         onConfirm={executeSheetSync}
         onCancel={() => setShowSheetSyncConfirm(false)}
       />
+      )}
     </div>
   );
 };

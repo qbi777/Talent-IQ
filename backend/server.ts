@@ -6,6 +6,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
 import { GoogleGenAI, Type } from '@google/genai';
+import { db } from './firebaseAdmin.ts';
 import type {
   Exam,
   ExamStatistics,
@@ -102,7 +103,14 @@ interface AuthenticatedAdminRequest extends Request {
     name: string;
   };
 }
-
+interface AuthenticatedFacultyRequest extends Request {
+  facultyUser?: {
+    uid: string;
+    email: string;
+    name: string;
+    collegeName: string;
+  };
+}
 
 async function requireSuperAdmin(req: AuthenticatedAdminRequest, res: Response, next: NextFunction) {
   const idToken = req.header('X-Admin-Id-Token');
@@ -185,6 +193,90 @@ async function requireSuperAdmin(req: AuthenticatedAdminRequest, res: Response, 
   }
 }
 
+
+async function requireFaculty(
+  req: AuthenticatedFacultyRequest,
+  res: Response,
+  next: NextFunction
+) {
+  const idToken = req.header('X-Admin-Id-Token');
+
+  if (!idToken) {
+    res.status(401).json({ error: 'Faculty authentication required.' });
+    return;
+  }
+
+  try {
+    if (!FIREBASE_API_KEY) {
+      res.status(500).json({ error: 'Firebase configuration is missing on the server.' });
+      return;
+    }
+
+    const verifyRes = await fetch(
+      `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(FIREBASE_API_KEY)}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ idToken }),
+      }
+    );
+
+    if (!verifyRes.ok) {
+      res.status(401).json({ error: 'Invalid or expired login session.' });
+      return;
+    }
+
+    const payload = (await verifyRes.json()) as {
+      users?: Array<{
+        localId?: string;
+        email?: string;
+        displayName?: string;
+        emailVerified?: boolean;
+      }>;
+    };
+
+    const user = payload.users?.[0];
+
+    if (!user?.localId || !user.email) {
+      res.status(401).json({ error: 'Unable to verify faculty identity.' });
+      return;
+    }
+
+    if (!user.emailVerified) {
+      res.status(403).json({ error: 'Please verify your email address first.' });
+      return;
+    }
+
+    const email = user.email.trim().toLowerCase();
+
+    if (email === SUPER_ADMIN_EMAIL.trim().toLowerCase()) {
+      res.status(403).json({ error: 'This route is only for Faculty accounts.' });
+      return;
+    }
+
+    const store = readStore();
+    const faculty = store.faculty.find(
+      (f) => f.email.trim().toLowerCase() === email
+    );
+
+    if (!faculty) {
+      res.status(403).json({ error: 'Faculty account is not registered.' });
+      return;
+    }
+
+    req.facultyUser = {
+      uid: user.localId,
+      email,
+      name: faculty.facultyName,
+      collegeName: faculty.collegeName,
+    };
+
+    next();
+  } catch (err) {
+    console.error('Faculty verification error:', err);
+    res.status(500).json({ error: 'Failed to verify faculty authentication.' });
+  }
+}
 
 function slugify(title: string): string {
   const base = title
@@ -518,6 +610,51 @@ async function startServer() {
       res.status(500).json({ error: 'Failed to store uploaded image.' });
     }
   });
+  // Upload question image for Faculty
+app.post('/api/faculty/uploads', requireFaculty, (req, res) => {
+  try {
+    const { filename, mimeType, base64Data } = req.body as {
+      filename?: string;
+      mimeType?: string;
+      base64Data?: string;
+    };
+
+    if (!base64Data || !mimeType) {
+      res.status(400).json({ error: 'Image data and MIME type are required.' });
+      return;
+    }
+
+    const allowedExt: Record<string, string> = {
+      'image/png': 'png',
+      'image/jpeg': 'jpg',
+      'image/jpg': 'jpg',
+      'image/webp': 'webp',
+      'image/gif': 'gif',
+      'image/svg+xml': 'svg',
+    };
+
+    const ext = allowedExt[mimeType] || 'png';
+    const cleanBase64 = base64Data.replace(/^data:[^;]+;base64,/, '');
+    const buffer = Buffer.from(cleanBase64, 'base64');
+
+    if (buffer.length > 10 * 1024 * 1024) {
+      res.status(400).json({ error: 'Image must be smaller than 10 MB.' });
+      return;
+    }
+
+    const id = crypto.randomUUID();
+    const storedName = `${id}.${ext}`;
+    fs.writeFileSync(path.join(UPLOADS_DIR, storedName), buffer);
+
+    res.json({
+      imageUrl: `/api/uploads/${storedName}`,
+      imageName: filename || storedName,
+    });
+  } catch (err) {
+    console.error('Faculty image upload error:', err);
+    res.status(500).json({ error: 'Failed to store uploaded image.' });
+  }
+});
 
   // AI Question Generation using @google/genai on server side
   app.post('/api/ai/generate-questions', requireSuperAdmin, async (req, res) => {
@@ -721,6 +858,336 @@ async function startServer() {
     res.json({ exams: list });
   });
 
+  // Faculty: List only exams created by the signed-in faculty member
+  app.get('/api/faculty/exams', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const store = readStore();
+
+    const facultyEmail = req.facultyUser!.email.toLowerCase();
+
+    const list = store.exams
+      .filter(
+        (exam) => exam.createdByEmail.trim().toLowerCase() === facultyEmail
+      )
+      .map((exam) => {
+        const subs = store.submissions.filter(
+          (s) => s.examId === exam.id && s.status === 'submitted'
+        );
+
+        const pendingManual = subs.filter(
+          (s) => s.evaluationStatus === 'pending_manual'
+        ).length;
+
+        const unsyncedCount = subs.filter(
+          (s) => !s.syncedToSheet
+        ).length;
+
+        return {
+          ...exam,
+          submissionCount: subs.length,
+          pendingManualCount: pendingManual,
+          unsyncedCount,
+        };
+      })
+      .sort(
+        (a, b) =>
+          new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+      );
+
+    res.json({ exams: list });
+  });
+
+  // Faculty: Get a single exam owned by the signed-in faculty member
+  app.get('/api/faculty/exams/:id', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const store = readStore();
+
+    const exam = store.exams.find(
+      (e) =>
+        e.id === req.params.id &&
+        e.createdByEmail.trim().toLowerCase() ===
+          req.facultyUser!.email.toLowerCase()
+    );
+
+    if (!exam) {
+      res.status(404).json({ error: 'Examination not found.' });
+      return;
+    }
+
+    res.json({ exam });
+  });
+
+  // Faculty: Update an exam and its questions
+  app.put('/api/faculty/exams/:id', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const store = readStore();
+
+    const idx = store.exams.findIndex(
+      (e) =>
+        e.id === req.params.id &&
+        e.createdByEmail.trim().toLowerCase() ===
+          req.facultyUser!.email.toLowerCase()
+    );
+
+    if (idx === -1) {
+      res.status(404).json({ error: 'Examination not found.' });
+      return;
+    }
+
+    const existing = store.exams[idx];
+    const body = req.body as Partial<Exam>;
+
+    const questions = Array.isArray(body.questions)
+      ? body.questions.map((q, i) => ({
+          ...q,
+          id: q.id || crypto.randomUUID(),
+          order: i + 1,
+          marks: Math.max(0, Number(q.marks) || 0),
+          negativeMarks: Math.max(0, Number(q.negativeMarks) || 0),
+        }))
+      : existing.questions;
+
+    const updated: Exam = {
+      ...existing,
+      title: body.title !== undefined ? body.title.trim() || existing.title : existing.title,
+      subject: body.subject !== undefined ? body.subject.trim() : existing.subject,
+      description: body.description !== undefined ? body.description.trim() : existing.description,
+      instructions: body.instructions !== undefined ? body.instructions.trim() : existing.instructions,
+      durationMinutes:
+        body.durationMinutes !== undefined
+          ? Math.max(1, Number(body.durationMinutes) || 30)
+          : existing.durationMinutes,
+      passingPercentage:
+        body.passingPercentage !== undefined
+          ? Math.min(100, Math.max(0, Number(body.passingPercentage) || 0))
+          : existing.passingPercentage,
+      shuffleQuestions:
+        body.shuffleQuestions !== undefined ? Boolean(body.shuffleQuestions) : existing.shuffleQuestions,
+      showResultToStudent:
+        body.showResultToStudent !== undefined ? Boolean(body.showResultToStudent) : existing.showResultToStudent,
+      questions,
+      totalMarks: calculateExamTotalMarks(questions),
+      updatedAt: new Date().toISOString(),
+    };
+
+    store.exams[idx] = updated;
+    writeStore(store);
+
+    res.json({ exam: updated });
+  });
+
+  // Faculty: Open, close, or save an exam as draft
+  app.patch('/api/faculty/exams/:id/status', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const { status } = req.body as { status?: ExamStatus };
+
+    if (!status || !['draft', 'open', 'closed'].includes(status)) {
+      res.status(400).json({
+        error: 'Invalid status. Expected draft, open, or closed.',
+      });
+      return;
+    }
+
+    const store = readStore();
+
+    const idx = store.exams.findIndex(
+      (e) =>
+        e.id === req.params.id &&
+        e.createdByEmail.trim().toLowerCase() ===
+          req.facultyUser!.email.toLowerCase()
+    );
+
+    if (idx === -1) {
+      res.status(404).json({ error: 'Examination not found.' });
+      return;
+    }
+
+    const exam = store.exams[idx];
+
+    if (status === 'open' && exam.questions.length === 0) {
+      res.status(400).json({
+        error: 'Add at least one question before opening the examination.',
+      });
+      return;
+    }
+
+    const now = new Date().toISOString();
+
+    store.exams[idx] = {
+      ...exam,
+      status,
+      publishedAt:
+        status === 'open' && !exam.publishedAt ? now : exam.publishedAt,
+      updatedAt: now,
+    };
+
+    writeStore(store);
+
+    res.json({ exam: store.exams[idx] });
+  });
+
+  // Faculty: View results for their own exam
+  app.get('/api/faculty/exams/:id/results', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const store = readStore();
+
+    const exam = store.exams.find(
+      (e) =>
+        e.id === req.params.id &&
+        e.createdByEmail.trim().toLowerCase() ===
+          req.facultyUser!.email.toLowerCase()
+    );
+
+    if (!exam) {
+      res.status(404).json({ error: 'Examination not found.' });
+      return;
+    }
+
+    const submissions = store.submissions
+      .filter(
+        (s) => s.examId === exam.id && s.status === 'submitted'
+      )
+      .sort(
+        (a, b) =>
+          new Date(b.submittedAt || b.startedAt).getTime() -
+          new Date(a.submittedAt || a.startedAt).getTime()
+      );
+
+    const statistics = computeStatistics(exam, submissions);
+
+    res.json({ exam, submissions, statistics });
+  });
+
+
+  // Faculty: Export results for their own exam as CSV
+  app.get('/api/faculty/exams/:id/export-csv', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const store = readStore();
+
+    const exam = store.exams.find(
+      (e) =>
+        e.id === req.params.id &&
+        e.createdByEmail.trim().toLowerCase() ===
+          req.facultyUser!.email.toLowerCase()
+    );
+
+    if (!exam) {
+      res.status(404).json({ error: 'Examination not found.' });
+      return;
+    }
+
+    const submissions = store.submissions.filter(
+      (s) => s.examId === exam.id && s.status === 'submitted'
+    );
+
+    const headers = [
+      'Submission ID',
+      'Student Name',
+      'Register Number',
+      'Start Time',
+      'Submission Time',
+      'Total Duration (s)',
+      'Total Marks Obtained',
+      'Max Marks',
+      'Percentage (%)',
+      'Result',
+      'Evaluation Status',
+    ];
+
+    exam.questions.forEach((_q, idx) => {
+      const qNum = idx + 1;
+      headers.push(
+        `Q${qNum} Student Answer`,
+        `Q${qNum} Correct Answer`,
+        `Q${qNum} Marks Obtained`,
+        `Q${qNum} Time Spent (s)`
+      );
+    });
+
+    const rows = [headers.map(escapeCsvCell).join(',')];
+
+    for (const sub of submissions) {
+      const row: Array<string | number> = [
+        sub.id,
+        sub.studentName,
+        sub.registerNumber,
+        sub.startedAt,
+        sub.submittedAt || '',
+        sub.totalTimeSpentSeconds,
+        sub.totalMarksObtained,
+        sub.maxMarks,
+        sub.percentage,
+        sub.passed ? 'Pass' : 'Needs Review',
+        sub.evaluationStatus,
+      ];
+
+      for (const q of exam.questions) {
+        const ans = sub.answers[q.id];
+        row.push(
+          formatAnswerText(q, ans),
+          formatCorrectAnswerText(q),
+          ans?.marksAwarded ?? 'Pending',
+          ans?.timeSpentSeconds ?? 0
+        );
+      }
+
+      rows.push(row.map(escapeCsvCell).join(','));
+    }
+
+    const safeFile = exam.slug.replace(/[^a-z0-9-_]/gi, '_');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="${safeFile}-results.csv"`
+    );
+    res.send(rows.join('\n'));
+  });
+
+
+
+
+
+
+  // Faculty: Create a new exam
+  app.post('/api/faculty/exams', requireFaculty, (req: AuthenticatedFacultyRequest, res) => {
+    const body = req.body as Partial<Exam>;
+    const title = (body.title || '').trim() || 'Untitled Examination';
+
+    const questions = Array.isArray(body.questions)
+      ? body.questions.map((q, idx) => ({ ...q, order: idx + 1 }))
+      : [];
+
+    const now = new Date().toISOString();
+
+    const exam: Exam = {
+      id: crypto.randomUUID(),
+      slug: slugify(title),
+      title,
+      subject: (body.subject || '').trim() || 'General Assessment',
+      description: (body.description || '').trim(),
+      instructions:
+        (body.instructions || '').trim() ||
+        'Read each question carefully. Your answers are saved automatically as you navigate. Submit before the timer expires.',
+      durationMinutes: Math.max(1, Number(body.durationMinutes) || 30),
+      passingPercentage: Math.min(
+        100,
+        Math.max(0, Number(body.passingPercentage) || 40)
+      ),
+      status: 'draft',
+      shuffleQuestions: Boolean(body.shuffleQuestions),
+      showResultToStudent: body.showResultToStudent !== false,
+      questions,
+      totalMarks: calculateExamTotalMarks(questions),
+      createdByEmail: req.facultyUser!.email,
+      createdByName: req.facultyUser!.name,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const store = readStore();
+    store.exams.push(exam);
+    writeStore(store);
+
+    res.status(201).json({ exam });
+  });
+
+
+
   // Admin: Create new exam
   app.post('/api/admin/exams', requireSuperAdmin, (req: AuthenticatedAdminRequest, res) => {
     const body = req.body as Partial<Exam>;
@@ -760,41 +1227,52 @@ async function startServer() {
   });
 
   // Super Admin: Get all Faculty
-  app.get('/api/admin/faculty', requireSuperAdmin, (_req, res) => {
-    const store = readStore();
+  // Super Admin: Get all Faculty from Firestore
+app.get('/api/admin/faculty', requireSuperAdmin, async (_req, res) => {
+  try {
+    const snapshot = await db.collection('faculty')
+      .orderBy('createdAt', 'desc')
+      .get();
 
-    const faculty = [...store.faculty].sort(
-      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-    );
+    const faculty = snapshot.docs.map((doc) => doc.data());
 
     res.json({ faculty });
-  });
-
-// Check whether an email is registered as Faculty
-app.post('/api/auth/faculty-registration-check', (req, res) => {
-  const email = String(req.body?.email || '').trim().toLowerCase();
-
-  if (!email || !/^[^\s@]+@gmail\.com$/i.test(email)) {
-    res.status(400).json({ error: 'Please enter a valid Gmail address.' });
-    return;
+  } catch (error) {
+    console.error('Failed to fetch faculty:', error);
+    res.status(500).json({ error: 'Failed to fetch faculty.' });
   }
-
-  const store = readStore();
-
-  const faculty = store.faculty.find(
-    (f) => f.email.trim().toLowerCase() === email
-  );
-
-  if (!faculty) {
-    res.status(403).json({
-      error: 'This Gmail is not registered by the Super Admin.',
-    });
-    return;
-  }
-
-  res.json({ eligible: true });
 });
 
+// Check whether an email is registered as Faculty in Firestore
+app.post('/api/auth/faculty-registration-check', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+
+    if (!email || !/^[^\s@]+@gmail\.com$/i.test(email)) {
+      res.status(400).json({
+        error: 'Please enter a valid Gmail address.',
+      });
+      return;
+    }
+
+    const facultyRef = db.collection('faculty').doc(email);
+    const facultySnapshot = await facultyRef.get();
+
+    if (!facultySnapshot.exists) {
+      res.status(403).json({
+        error: 'This Gmail is not registered by the Super Admin.',
+      });
+      return;
+    }
+
+    res.json({ eligible: true });
+  } catch (error) {
+    console.error('Faculty registration check failed:', error);
+    res.status(500).json({
+      error: 'Failed to check faculty registration.',
+    });
+  }
+});
 
 // Authentication: Identify Super Admin or registered Faculty
 app.get('/api/auth/me', async (req, res) => {
@@ -842,12 +1320,15 @@ app.get('/api/auth/me', async (req, res) => {
     }
 
     if (!user.emailVerified) {
-      res.status(403).json({ error: 'Please verify your email address first.' });
+      res.status(403).json({
+        error: 'Please verify your email address first.',
+      });
       return;
     }
 
     const email = user.email.trim().toLowerCase();
 
+    // Check Super Admin first
     if (email === SUPER_ADMIN_EMAIL.trim().toLowerCase()) {
       res.json({
         role: 'super_admin',
@@ -857,35 +1338,40 @@ app.get('/api/auth/me', async (req, res) => {
       return;
     }
 
-    const store = readStore();
-    const faculty = store.faculty.find(
-      (f) => f.email.trim().toLowerCase() === email
-    );
+    // Check whether Faculty exists in Firestore
+    const facultySnapshot = await db
+      .collection('faculty')
+      .doc(email)
+      .get();
 
-    if (!faculty) {
+    if (!facultySnapshot.exists) {
       res.status(403).json({
         error: 'Your Gmail is not registered by the Super Admin.',
       });
       return;
     }
 
+    const faculty = facultySnapshot.data();
+
     res.json({
       role: 'faculty',
       email,
-      name: faculty.facultyName,
-      collegeName: faculty.collegeName,
+      name: faculty?.facultyName || user.displayName || email,
+      collegeName: faculty?.collegeName || '',
     });
   } catch (err) {
     console.error('User authentication error:', err);
-    res.status(500).json({ error: 'Failed to verify user authentication.' });
+    res.status(500).json({
+      error: 'Failed to verify user authentication.',
+    });
   }
 });
 
 
-
-
   // Super Admin: Create Faculty
-  app.post('/api/admin/faculty', requireSuperAdmin, (req, res) => {
+  // Super Admin: Create Faculty in Firestore
+app.post('/api/admin/faculty', requireSuperAdmin, async (req, res) => {
+  try {
     const body = req.body as {
       collegeName?: string;
       facultyName?: string;
@@ -897,23 +1383,30 @@ app.get('/api/auth/me', async (req, res) => {
     const email = (body.email || '').trim().toLowerCase();
 
     if (!collegeName || !facultyName || !email) {
-      res.status(400).json({ error: 'College name, faculty name, and Gmail are required.' });
+      res.status(400).json({
+        error: 'College name, faculty name, and Gmail are required.',
+      });
       return;
     }
 
     if (!/^[^\s@]+@gmail\.com$/i.test(email)) {
-      res.status(400).json({ error: 'Please enter a valid Gmail address.' });
+      res.status(400).json({
+        error: 'Please enter a valid Gmail address.',
+      });
       return;
     }
 
-    const store = readStore();
+    const facultyRef = db.collection('faculty').doc(email);
+    const existing = await facultyRef.get();
 
-    if (store.faculty.some((f) => f.email.toLowerCase() === email)) {
-      res.status(409).json({ error: 'A faculty member with this Gmail already exists.' });
+    if (existing.exists) {
+      res.status(409).json({
+        error: 'A faculty member with this Gmail already exists.',
+      });
       return;
     }
 
-    const faculty: Faculty = {
+    const faculty = {
       id: crypto.randomUUID(),
       collegeName,
       facultyName,
@@ -921,23 +1414,14 @@ app.get('/api/auth/me', async (req, res) => {
       createdAt: new Date().toISOString(),
     };
 
-    store.faculty.push(faculty);
-    writeStore(store);
+    await facultyRef.set(faculty);
 
     res.status(201).json({ faculty });
-  });
-
-
-  // Admin: Get single exam
-  app.get('/api/admin/exams/:id', requireSuperAdmin, (req, res) => {
-    const store = readStore();
-    const exam = store.exams.find((e) => e.id === req.params.id);
-    if (!exam) {
-      res.status(404).json({ error: 'Examination not found.' });
-      return;
-    }
-    res.json({ exam });
-  });
+  } catch (error) {
+    console.error('Failed to create faculty:', error);
+    res.status(500).json({ error: 'Failed to create faculty.' });
+  }
+});
 
   // Admin: Update exam & questions
   app.put('/api/admin/exams/:id', requireSuperAdmin, (req, res) => {

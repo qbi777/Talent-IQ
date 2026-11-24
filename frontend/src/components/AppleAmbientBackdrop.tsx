@@ -9,7 +9,7 @@ export const AppleAmbientBackdrop: React.FC = () => {
       {/* Drifting uploaded Apple-style 3D liquid glass element */}
       <div className="wallpaper-drift absolute -inset-[8%]">
         <img
-          src="/assets/aistudio/image_c13a2283.png"
+          src="/assets/aistudio/image_c13a2283_optimized.png"
           alt=""
           className="h-full w-full object-cover object-center opacity-75"
           draggable={false}

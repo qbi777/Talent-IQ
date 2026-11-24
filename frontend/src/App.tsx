@@ -6,6 +6,7 @@ import { AdminLoginView } from './components/AdminLoginView';
 import { AppleAmbientBackdrop } from './components/AppleAmbientBackdrop';
 import { HomePage } from './components/HomePage';
 import { FacultyLoginView } from './components/FacultyLoginView';
+import { FacultyDashboard } from './components/FacultyDashboard';
 import { StudentPortal } from './components/StudentPortal';
 import { googleSignIn, initAuth, logoutAdmin } from './services/firebaseAuth';
 import { authApi, type AuthenticatedUser } from './services/api';
@@ -205,21 +206,12 @@ useEffect(() => {
   );
 } else {
   content = (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center">
-      <h2 className="text-xl font-semibold">Faculty Account Verified</h2>
-      <p className="text-sm text-[#6E6E73]">
-        Welcome, {currentUser.name}!
-      </p>
-      <p className="text-sm text-[#6E6E73]">
-        Your faculty dashboard will be available soon.
-      </p>
-      <button
-        onClick={handleSignOut}
-        className="rounded-lg bg-[#0071E3] px-5 py-2 text-white"
-      >
-        Sign Out
-      </button>
-    </div>
+    <FacultyDashboard
+      user={user}
+      currentUser={currentUser}
+      onSignOut={handleSignOut}
+      onGoHome={() => navigate({ type: 'home' })}
+    />
   );
 }
 

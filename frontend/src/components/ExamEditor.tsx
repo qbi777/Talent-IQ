@@ -17,7 +17,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react';
-import { adminApi } from '../services/api';
+import { adminApi, facultyApi } from '../services/api';
 import { clearAccessToken, getAccessToken } from '../services/firebaseAuth';
 import { saveExamBundleToDriveAndSheets, WorkspaceAuthError } from '../services/googleWorkspace';
 import type { Exam, Question, QuestionType } from '../types';
@@ -31,6 +31,7 @@ interface ExamEditorProps {
   onExamUpdated: (updated: Exam) => void;
   onBack: () => void;
   onOpenResults: (examId: string) => void;
+  role?: 'admin' | 'faculty';
 }
 
 const QUESTION_TYPE_LABELS: Record<QuestionType, string> = {
@@ -76,6 +77,7 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
   onExamUpdated,
   onBack,
   onOpenResults,
+  role = 'admin',
 }) => {
   const [exam, setExam] = useState<Exam>(initialExam);
   const [isSaving, setIsSaving] = useState(false);
@@ -95,7 +97,8 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
     setIsSaving(true);
     setFeedback(null);
     try {
-      const { exam: saved } = await adminApi.updateExam(examToSave.id, {
+      const api = role === 'faculty' ? facultyApi : adminApi;
+      const { exam: saved } = await api.updateExam(examToSave.id, {
         title: examToSave.title,
         subject: examToSave.subject,
         description: examToSave.description,
@@ -322,8 +325,8 @@ export const ExamEditor: React.FC<ExamEditorProps> = ({
         reader.readAsDataURL(file);
       });
 
-      const uploaded = await adminApi.uploadImage(file.name, file.type, base64Data);
-      updateQuestion(questionId, {
+      const api = role === 'faculty' ? facultyApi : adminApi;
+      const uploaded = await api.uploadImage(file.name, file.type, base64Data);      updateQuestion(questionId, {
         imageUrl: uploaded.imageUrl,
         imageName: uploaded.imageName,
         driveImageFileId: undefined,

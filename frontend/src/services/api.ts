@@ -164,6 +164,91 @@ export const adminApi = {
   
 };
 
+export const facultyApi = {
+  
+  listExams: () =>
+    facultyFetch<{ exams: AdminExamSummary[] }>('/api/faculty/exams'),
+
+  createExam: (data: Partial<Exam>) =>
+    facultyFetch<{ exam: Exam }>('/api/faculty/exams', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+
+  getExam: (id: string) =>
+    facultyFetch<{ exam: Exam }>(`/api/faculty/exams/${id}`),
+
+  updateExam: (id: string, data: Partial<Exam>) =>
+    facultyFetch<{ exam: Exam }>(`/api/faculty/exams/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    }),
+
+  updateExamStatus: (id: string, status: ExamStatus) =>
+    facultyFetch<{ exam: Exam }>(`/api/faculty/exams/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    }),
+  uploadImage: (filename: string, mimeType: string, base64Data: string) =>
+    facultyFetch<{ imageUrl: string; imageName: string }>('/api/faculty/uploads', {
+      method: 'POST',
+      body: JSON.stringify({ filename, mimeType, base64Data }),
+  }),
+
+  getResults: (examId: string) =>
+    facultyFetch<{
+      exam: Exam;
+      submissions: Submission[];
+      statistics: ExamStatistics;
+    }>(`/api/faculty/exams/${examId}/results`),
+
+  downloadCsv: async (examId: string, slug: string) => {
+    const idToken = await getFirebaseIdToken();
+    if (!idToken) throw new Error('Faculty session expired.');
+
+    const res = await fetch(`/api/faculty/exams/${examId}/export-csv`, {
+      headers: { 'X-Admin-Id-Token': idToken },
+    });
+    
+
+    if (!res.ok) throw new Error('Failed to export CSV results.');
+
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${slug}-results.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+};
+
+async function facultyFetch<T>(url: string, init?: RequestInit): Promise<T> {
+  const idToken = await getFirebaseIdToken();
+  if (!idToken) {
+    throw new Error('Faculty session expired. Please sign in again.');
+  }
+
+  const res = await fetch(url, {
+    ...init,
+    headers: {
+      'Content-Type': 'application/json',
+      'X-Admin-Id-Token': idToken,
+      ...(init?.headers || {}),
+    },
+  });
+
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(payload.error || `Request failed (${res.status})`);
+  }
+
+  return (await res.json()) as T;
+}
+
+
 export interface AuthenticatedUser {
   role: 'super_admin' | 'faculty';
   email: string;
