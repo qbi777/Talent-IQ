@@ -19,7 +19,8 @@ import type {
   Submission,
 } from './types.ts';
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
+
 const DATA_DIR = path.resolve(process.cwd(), 'data');
 const UPLOADS_DIR = path.join(DATA_DIR, 'uploads');
 const STORE_PATH = path.join(DATA_DIR, 'store.json');
