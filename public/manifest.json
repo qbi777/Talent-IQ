@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Talent-IQ Examination Platform",
+  "short_name": "Talent-IQ",
+  "description": "Offline-resilient examination and assessment workspace with encrypted delivery and roster verification.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
