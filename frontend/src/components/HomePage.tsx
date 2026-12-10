@@ -14,7 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { publicApi, type PublicOverview } from '../services/api';
-import { HeaderSettingsControl } from './HeaderSettingsControl';
+import { HeaderSettingsControl } from '../shared/components/layout/HeaderSettingsControl';
 import { LensShowcaseSection } from './LensShowcaseSection';
 
 interface HomePageProps {

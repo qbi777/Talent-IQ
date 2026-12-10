@@ -46,7 +46,7 @@
 | **[`README.md`](README.md)** *(this file)* | Complete platform overview, architecture, LENS roadmap, tech stack, and setup guide |
 | **[`RULES.md`](RULES.md)** | **Every operational & HTML engine rule:** Master Papers vs. Sessions, Paper vs. Session Deletion, Offline/Online Entry, HTML Roster Name Precedence, Crash/Power-Loss Recovery, End-of-Session Internet Lock, Examination HTML vs. Live Quiz HTML (1s Marked-Row Sync), Proctoring, and Security |
 | **[`frontend/README.md`](frontend/README.md)** | Deep dive into React components, 3-level Analytics & PDF suite, Three.js LENS stage, and client HTML builder/parser services |
-| **[`apps-script/README.md`](apps-script/README.md)** | Serverless Google Apps Script (`Code.gs`, `dynamic-19`) database schemas, `doGet` / `doPost` endpoints, O(1) marked-row fast path, `Deletion_Log`, and deployment guide |
+| **[`apps-script/README.md`](apps-script/README.md)** | Serverless Google Apps Script backend (five `.gs` files, `dynamic-19`), database schemas, `doGet` / `doPost` endpoints, O(1) marked-row fast path, `Deletion_Log`, and deployment guide |
 
 ---
 
@@ -68,7 +68,7 @@
 
 ## 📖 About The Project
 
-**Talent-IQ** eliminates the cost, server maintenance, and single-point-of-failure risks of traditional examination portals. Built as a **100% static client-side React SPA** paired with a single unified **Data Base script (`apps-script/Code.gs`)** bridge, it turns institutional **Google Sheets**, **Google Docs (`QuestionPaper`)**, and **Google Drive (`MCQstore`)** folders into an end-to-end assessment, live quiz, behavioral intelligence, and career prediction engine with zero cloud server costs.
+**Talent-IQ** eliminates the cost, server maintenance, and single-point-of-failure risks of traditional examination portals. Built as a **100% static client-side React SPA** paired with a single unified **Data Base script (`apps-script/`, five files with `Code.gs` as the entry point)** bridge, it turns institutional **Google Sheets**, **Google Docs (`QuestionPaper`)**, and **Google Drive (`MCQstore`)** folders into an end-to-end assessment, live quiz, behavioral intelligence, and career prediction engine with zero cloud server costs.
 
 ### Core Pain Points Solved
 
@@ -97,7 +97,7 @@ Powered 100% by live synced records in **Google Brand Colors** (`#4285F4`, `#EA4
 
 ---
 
-### 2. Two Dedicated Offline-Resilient HTML Engines (`offlineExamBuilder.ts`, `offlineExamTemplate.ts`, `liveQuizHtmlEngine.ts`)
+### 2. Two Dedicated Offline-Resilient HTML Engines (`frontend/src/features/exam-builder/services/offlineExamBuilder.ts`, `exam-runner/templates/offlineExamTemplate.ts`, `frontend/src/features/live-quizzes/services/liveQuizHtmlEngine.ts`; encryption in `exam-runner/src/security/examPackageSecurity.ts`)
 
 Generate zero-dependency, encrypted standalone bundles runnable via `file://` or web URLs:
 
@@ -119,7 +119,7 @@ Generate zero-dependency, encrypted standalone bundles runnable via `file://` or
 
 ### 3. Question Paper Studio, Document Import & Session Slots (`ExamEditor.tsx`, `ExamDocumentImportPanel.tsx`)
 
-* **PDF / DOCX / DOC / TXT Question Importer (`documentQuestionParser.ts`):** Extracts all 5 question formats (`Single Choice`, `Multiple Choice`, `True/False`, `Short Answer`, `Descriptive`), `[CORRECT]` markers, marks, negative marks, topic tags, explanations, rubrics, and embedded diagram images (+ **Rules + Sample Format PDF**).
+* **PDF / DOCX / DOC / TXT Question Importer (`features/question-bank/parsers/documentQuestionParser.ts`):** Extracts all 5 question formats (`Single Choice`, `Multiple Choice`, `True/False`, `Short Answer`, `Descriptive`), `[CORRECT]` markers, marks, negative marks, topic tags, explanations, rubrics, and embedded diagram images (+ **Rules + Sample Format PDF**).
 * **Random Question Limit Per Student:** Serves randomized question subsets per candidate while logging unserved pool items cleanly as **`Not Served`**.
 * **Papers vs. Sessions + Sync from Master:** Editing schedule or student rosters on a Master Paper branches a new Examination Session with pre-populated `'Not Appeared'` rows; **Sync Master** keeps branched slots updated on demand.
 * **Lock / Unlock Question Protection & Drive Hydration:** Locks individual questions against accidental changes and hydrates authoritative `[CORRECT]` keys directly from Drive (`fetchExamConfigFromDrive`).
@@ -146,7 +146,7 @@ Generate zero-dependency, encrypted standalone bundles runnable via `file://` or
 
 * **Light / Dark Animated Wave UI (`HeaderSettingsControl.tsx`, `AppleAmbientBackdrop.tsx`):** Tunable Light Horizon / Cobalt Silk wave presets, animation speeds, wallpaper intensity, and glass blur.
 * **Login & Particle Intro (`AdminLoginView.tsx`, `LoginParticleIntro.tsx`, `authSession.ts`):** Live Faculty Directory CSV verification, salted PBKDF2-SHA256 (`100,000` rounds) Super Admin login, converging particle crystallization animation, and 30-minute rolling multi-storage auth persistence.
-* **Results & Exports (`ResultsDashboard.tsx`, `exportBundle.ts`):** Live 3-source reconciliation, **Session Dashboard** jump, clickable Question Student Audits, manual grading for subjective questions, Receipt JSON import, CSV, and 2-tab Clan-enabled `.xlsx` workbooks.
+* **Results & Exports (`ResultsDashboard.tsx`, `features/exam-builder/services/exportBundle.ts`):** Live 3-source reconciliation, **Session Dashboard** jump, clickable Question Student Audits, manual grading for subjective questions, Receipt JSON import, CSV, and 2-tab Clan-enabled `.xlsx` workbooks.
 * **Clan-Enabled Roster Importer (`StudentRosterManager.tsx`, `ShareExamModal.tsx`):** Manual + `.xlsx`/`.xls`/`.csv` import with Clan Name aliases and Gmail BCC composer.
 * **PWA (`public/sw.js`, `public/manifest.json`):** Network-first caching (`talent-iq-static-v2`).
 
@@ -182,7 +182,7 @@ Talent IQ Data Base ──▶ Apps Script ETL ──▶ Pandas / NumPy Consolida
 | **3D Engine** | **Three.js** (`^0.187.0`) | Interactive LENS 3D optical conduit |
 | **PDF & Docs** | **jsPDF** (`^4.2.1`), **jspdf-autotable**, **pdfjs-dist**, **jszip** | Analytics PDF export & PDF/DOCX question parsing |
 | **Spreadsheets** | **SheetJS (`xlsx` `^0.18.5`)** | Clan/Student `.xlsx`/`.csv` import & 2-tab Excel result export |
-| **Backend Bridge** | **Google Apps Script (`Code.gs`, `dynamic-19`)** | Unified serverless API to Google Sheets (`Exam_Logbook`, `Deletion_Log`, Department tabs) & Drive (`MCQstore`) |
+| **Backend Bridge** | **Google Apps Script (`apps-script/` five files, `dynamic-19`)** | Unified serverless API to Google Sheets (`Exam_Logbook`, `Deletion_Log`, Department tabs) & Drive (`MCQstore`) |
 
 ---
 
@@ -204,7 +204,7 @@ Talent IQ Data Base ──▶ Apps Script ETL ──▶ Pandas / NumPy Consolida
                ▲                                                       ▼            ▼
                │                                           ┌────────────────────────────────────┐
                └────────────────────────────────────────── │  Unified Apps Script Web App       │
-                                                           │  apps-script/Code.gs (dynamic-19)  │
+                                                           │  apps-script/ (dynamic-19)  │
 ┌──────────────────────────────┐                           └───────────┬────────────┬───────────┘
 │  Master Logbook Sheet        │                                       │            │
 │  (11myebPk...zGg)            │ ◀─── upserts / metrics / audit ───────┘            │
@@ -230,8 +230,8 @@ Full endpoint specifications, column definitions, concurrency locks, O(1) marked
 * **Master Logbook:** `Exam_Logbook` (29 columns) + `Deletion_Log` (16 columns)
 * **Department Result Tabs:** `Student Name | Student Mail | Student ID | Clan Name | Live Status | Q01..Qnn | Qxx_Type | Qxx_Time | Total Mark | Time Taken | Start Time | End Time | Device Name | Browser Name | Proctoring Status | Rank | Sync Seq | Last Synced`
 * **Key Endpoints:**
-  * `doGet`: `getLogbook`, `getDeletionLogs`, `verifyExamLocation`, `getExamConfig`, `getResults`, `checkStudent`, `createSheet`, `status`
-  * `doPost`: `createExamRecord`, `syncRoster`, `deleteExamRecord`, `liveQuizSync`, `saveResult`
+  * `doGet`: `getLogbook`, `getDeletionLogs`, `verifyExamLocation`, `getExamConfig`, `getResults`, `checkStudent`, `createSheet`, `renameSheet`, `status`
+  * `doPost`: `createExamRecord`, `syncRoster`, `deleteExamRecord`, `liveQuizSync`, `saveResult`, `submitExam`
 
 ---
 
@@ -239,7 +239,7 @@ Full endpoint specifications, column definitions, concurrency locks, O(1) marked
 
 ### Prerequisites
 * **Node.js** `v18+` (or `v20+` LTS) and `npm`
-* Institutional access to Google Sheets (`Exam_Logbook`, Department Result Sheets) & `MCQstore` Drive folder for deploying `apps-script/Code.gs`
+* Institutional access to Google Sheets (`Exam_Logbook`, Department Result Sheets) & `MCQstore` Drive folder for deploying the five `apps-script` files
 
 ### Local Setup
 
@@ -263,7 +263,15 @@ npm run dev
 | `npm run start` / `preview` | `vite preview --port 3000 --host 0.0.0.0` | Serves compiled static bundle on port `3000` |
 | `npm run clean` | `rm -rf dist` | Removes build output |
 
-> For `apps-script/Code.gs` deployment steps, follow **[`apps-script/README.md`](apps-script/README.md#deployment-steps)**.
+> For the backend deployment steps, follow **[`apps-script/README.md`](apps-script/README.md#deployment-steps)**.
+
+### Production Hosting
+
+`npm run build` emits the static site to `dist/`. Serve that directory with any static host:
+
+- The host must serve the built `index.html` at `/`.
+- The host must rewrite SPA deep links — including `/admin` and `/exam/:slug` — to `index.html`, so direct navigation and page refresh on those routes work. (The Vite dev and preview servers already provide this fallback automatically; plain static hosts do not.)
+- No provider-specific configuration is included in this repository; apply the equivalent fallback rule for your host.
 
 ---
 
@@ -271,32 +279,44 @@ npm run dev
 
 ```text
 .
-├── apps-script/
-│   ├── Code.gs                              # Unified Apps Script Web App (dynamic-19)
-│   └── README.md                            # Backend & Google Sheets / Drive Database documentation
+├── apps-script/                     # Google Apps Script backend (dynamic-19, five files)
+│   ├── Code.gs                      # doGet / doPost entry points only
+│   ├── Config.gs                    # IDs, defaults, 29/16 header arrays
+│   ├── Model.gs                     # Sheets/Drive storage, tabs, roster, ranks, migration
+│   ├── Processor.gs                 # Artifacts, metrics, grading, result parsing
+│   ├── Utility.gs                   # Shared helpers + JSON/JSONP responses
+│   └── README.md                    # Backend & Google Sheets / Drive Database documentation
+├── database/                        # Schema & storage documentation (no database server)
+│   ├── schemas/                     # Exam_Logbook, Deletion_Log, result tab, Faculty Directory
+│   ├── documentation/               # Data flow & browser-storage map
+│   └── changes/                     # Baseline change record (dynamic-19)
+├── exam-runner/                     # Offline exam package pieces
+│   ├── templates/offlineExamTemplate.ts   # Serialized standard-exam HTML template
+│   └── src/security/examPackageSecurity.ts # Stage 1/2/3 encryption envelopes
+├── packages/core/                   # Shared types + grading engine (frontend shims re-export)
+├── tests/                           # Node built-in tests (template, crypto, grading, schemas, generation)
 ├── frontend/
-│   ├── README.md                            # Frontend architecture, components & services guide
-│   ├── index.html                           # HTML entry, Google Fonts & OpenGraph metadata
+│   ├── README.md                    # Frontend architecture, components & services guide
+│   ├── index.html                   # HTML entry, Google Fonts & OpenGraph metadata
 │   └── src/
-│       ├── main.tsx                         # React entry & dev-safe Service Worker setup
-│       ├── App.tsx                          # Client router, AppearanceProvider & 30m cached auth
-│       ├── index.css                        # Tailwind CSS v4 tokens, dark overrides & wave animations
-│       ├── types.ts                         # Core TypeScript domain types
-│       ├── assets/images/                   # Animated wave wallpapers & visual assets
-│       ├── components/                      # 10-tab Console, Paper Story, Student Profile, LENS 3D & Modals
-│       │   └── dashboard/                   # Stress engine, visual charts, question audit & PDF exporter
-│       └── services/                        # API facade, Google Sheets bridge, PDF/DOCX parser, Exam & Live Quiz HTML engines
+│       ├── app/                     # App shell, providers (appearance), routes, main.tsx entry
+│       ├── features/                # Feature-first modules (exam-builder, live-quizzes, analytics, ...)
+│       ├── shared/                  # Reusable components (common/layout/modals/charts) + utils
+│       ├── services/                # api.ts facade, integrations/ (Google Sheets), storage/ (staticStore)
+│       ├── types.ts                 # Core TypeScript domain types (shim to packages/core)
+│       ├── index.css                # Tailwind CSS v4 tokens, dark overrides & wave animations
+│       └── assets/images/           # Animated wave wallpapers & visual assets
 ├── public/
-│   ├── icon.svg                             # Application SVG icon
-│   ├── manifest.json                        # PWA Web App Manifest
-│   └── sw.js                                # Network-first static service worker (talent-iq-static-v2)
-├── RULES.md                                 # Complete specification of Examination HTML, Live Quiz HTML & DB rules
-├── README.md                                # Overall Talent-IQ Platform README
-├── .env.example                             # Static client configuration notice (no secrets)
-├── metadata.json                            # Application manifest metadata
-├── package.json                             # Workspace scripts & dependencies
-├── tsconfig.json                            # TypeScript compiler config
-└── vite.config.ts                           # Vite static bundle config
+│   ├── icon.svg                     # Application SVG icon
+│   ├── manifest.json                # PWA Web App Manifest
+│   └── sw.js                        # Network-first static service worker (talent-iq-static-v2)
+├── RULES.md                         # Complete specification of Examination HTML, Live Quiz HTML & DB rules
+├── README.md                        # Overall Talent-IQ Platform README
+├── .env.example                     # Static client configuration notice (no secrets)
+├── metadata.json                    # Application manifest metadata
+├── package.json                     # Workspace scripts & dependencies
+├── tsconfig.json                    # TypeScript compiler config
+└── vite.config.ts                   # Vite static bundle config
 ```
 
 ---
@@ -304,7 +324,7 @@ npm run dev
 ## 🗺️ Roadmap
 
 - [x] Faculty Directory CSV login & salted PBKDF2-SHA256 Super Admin auth + 30-minute persistent multi-tab session cache
-- [x] Unified **Apps Script (`dynamic-19`)** bridging `Exam_Logbook`, `Deletion_Log`, pre-populated `syncRoster`, O(1) marked-row `liveQuizSync` & `MCQstore` Drive Docs
+- [x] Unified **Apps Script (`apps-script/` five files, `dynamic-19`)** bridging `Exam_Logbook`, `Deletion_Log`, pre-populated `syncRoster`, O(1) marked-row `liveQuizSync` & `MCQstore` Drive Docs
 - [x] **Offline-First Examination HTML & Live Quiz HTML Engines** with offline `(Student ID, Email ID)` roster checks, **HTML roster student name precedence**, `1s` crash recovery gated by valid live schedule window, and end-of-session close/sync lock
 - [x] **PDF / DOCX / DOC / TXT Question Importer** with diagram extraction & Rules + Sample Format PDF
 - [x] **Master Papers vs. Branched Examination Sessions & Live Quizzes** + **Sync from Master** + separated Paper Retirement vs. Session Data Deletion (`Deletion_Log`)
