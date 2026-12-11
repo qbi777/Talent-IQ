@@ -1,8 +1,20 @@
-# Talent-IQ — Backend & Google Workspace Database README (`apps-script/Code.gs`)
+# Talent-IQ — Backend & Google Workspace Database README (`apps-script/`)
 
-This directory (`/apps-script`) houses the unified **Google Apps Script Web App (`Code.gs`, `SCRIPT_VERSION = 'dynamic-19'`)** that serves as Talent-IQ's serverless backend, connecting institutional **Google Sheets** databases and **Google Drive** storage via a single `/exec` deployment.
+This directory (`/apps-script`) houses the unified **Google Apps Script Web App (`SCRIPT_VERSION = 'dynamic-19'`)** that serves as Talent-IQ's serverless backend, connecting institutional **Google Sheets** databases and **Google Drive** storage via a single `/exec` deployment.
 
 > For platform & HTML rules (offline entry, crash recovery, live quiz 1s sync, paper vs. session deletion), see **[`../RULES.md`](../RULES.md)**. For the React SPA, see **[`../frontend/README.md`](../frontend/README.md)**.
+
+## 📁 Project Files
+
+The backend is split across five `.gs` files that share one Apps Script global namespace (no imports/exports). **All five files must be present in the same Apps Script project — do not paste `Code.gs` alone.**
+
+| File | Contents |
+| :--- | :--- |
+| `Code.gs` | Banner comment plus the `doGet` / `doPost` entry points (kept intact as the deployment entry point). |
+| `Config.gs` | Top-level configuration: spreadsheet/folder IDs, department defaults, `SCRIPT_VERSION`, and the `Exam_Logbook` (29) / `Deletion_Log` (16) header arrays. |
+| `Model.gs` | Spreadsheet, Drive, and result-tab storage operations (logbook/deletion sheets, department resolution, canonical headers, tab provisioning, roster sync, ranks, stray-tab migration). |
+| `Processor.gs` | Business processing: exam artifact creation, logbook metric recomputation, server grading, and result parsing. |
+| `Utility.gs` | Small shared helpers (tab sanitizing, date/timestamp formatting, geo/hash helpers, student-ID normalization, JSON/JSONP responses). |
 
 ---
 
@@ -82,19 +94,19 @@ Student Name | Student Mail | Student ID | Clan Name | Live Status | Q01 | Q01_T
 ## 🚀 Deployment Steps
 
 1. Open [Google Apps Script](https://script.google.com/) using the Google account that owns **Exam_Logbook**, **DemoDepartmentName01**, and **MCQstore**.
-2. Create or open the project and paste the full contents of `/apps-script/Code.gs`.
-3. Update `EXAM_LOGBOOK_SPREADSHEET_ID`, `DEFAULT_DEPARTMENT_SPREADSHEET_ID`, and `MCQ_STORE_FOLDER_ID` if deploying to a new institutional Google Workspace.
+2. Create or open the project and add all five project files — `Code.gs`, `Config.gs`, `Model.gs`, `Processor.gs`, and `Utility.gs` — pasting each file's full contents into the correspondingly named script file. Do not paste `Code.gs` alone: the entry points in `Code.gs` depend on the declarations in the other four files.
+3. Update `EXAM_LOGBOOK_SPREADSHEET_ID`, `DEFAULT_DEPARTMENT_SPREADSHEET_ID`, and `MCQ_STORE_FOLDER_ID` in `Config.gs` if deploying to a new institutional Google Workspace.
 4. In the Apps Script editor, run `getLogbookSheet` once manually to grant **Google Sheets**, **Google Docs**, and **Google Drive** authorization scopes.
 5. Deploy via **Deploy → Manage deployments → New deployment** (or update existing version):
    * **Type:** Web app
    * **Execute as:** Me
    * **Who has access:** Anyone
-6. Copy the `/exec` Web App URL into `frontend/src/services/googleSheetsService.ts` (`DEFAULT_DEPARTMENT_SHEET.scriptUrl`) or configure it inside **Faculty Console → Settings**.
+6. Copy the `/exec` Web App URL into `frontend/src/services/integrations/googleSheetsService.ts` (`DEFAULT_DEPARTMENT_SHEET.scriptUrl`) or configure it inside **Faculty Console → Settings**.
 
 ---
 
 ## 🔍 Troubleshooting
 
-* **Changes to `Code.gs` Not Taking Effect:** Apps Script Web App deployments are versioned—remember to choose **Deploy → Manage deployments → Edit → Version: New version → Deploy** after updating `Code.gs`.
+* **Changes Not Taking Effect:** Apps Script Web App deployments are versioned—remember to choose **Deploy → Manage deployments → Edit → Version: New version → Deploy** after updating any of the five `.gs` files (`Code.gs`, `Config.gs`, `Model.gs`, `Processor.gs`, `Utility.gs`) in the project.
 * **CORS / Opaque `no-cors` Responses:** Browser `POST` requests to Google Apps Script `/exec` redirect cleanly when sent as `text/plain` JSON (`no-cors`); status confirmation is always verified reliably via `GET ?action=status&submissionId=...`.
 * **Clock Drift / Missing Headers:** `ensureExamTab` automatically appends missing `Clan Name`, `Live Status`, `Qxx`, `Qxx_Type`, `Qxx_Time`, `Sync Seq`, and `Last Synced` columns without deleting existing candidate data.

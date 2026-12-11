@@ -27,7 +27,7 @@ import {
 import {
   compareMasterAndSlotQuestions,
   type MasterSlotQuestionDiff,
-} from '../services/staticStore';
+} from '../services/storage/staticStore';
 import type { LogbookEntry, Submission } from '../types';
 
 export interface PaperStoryDashboardSectionProps {

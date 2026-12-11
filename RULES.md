@@ -95,10 +95,10 @@ Both **Examination HTML** and **Live Quiz HTML** enforce these core rules:
 
 ## 4. 3-Stage Encryption & Access Security Rules
 
-Offline HTML files are encrypted by `offlineExamBuilder.ts` before download:
+Offline HTML files are encrypted by `frontend/src/features/exam-builder/services/offlineExamBuilder.ts` using the staged envelopes in `exam-runner/src/security/examPackageSecurity.ts` before download:
 
 1. **Stage 1 — Schedule Window Cryptographic Lock (Optional):**
-   * Authenticated **SHA-256 CTR + 16-byte MAC + XOR whitening** (`TIQ_VAULT_2026_KEY_V2|`).
+   * Authenticated **SHA-256 CTR + 16-byte MAC + XOR whitening** (`TIQ_DATA_V3|`).
    * Unlocks automatically only when the device's real-world date & time match `windowDate` + `windowStart`–`windowEnd` (can be disabled via **Open Anytime** / `timeLockEnabled = false`).
 2. **Stage 2 — Server-Verified GPS Geofence (Optional):**
    * Inner **AES-256-GCM** envelope bound to campus GPS coordinates (`100m`, `200m`, or `300m` radius presets).
@@ -111,7 +111,7 @@ Offline HTML files are encrypted by `offlineExamBuilder.ts` before download:
 
 ## 5. Examination HTML (`*-exam.html`) Specific Rules
 
-Built by `offlineExamBuilder.ts` + `offlineExamTemplate.ts`:
+Built by `frontend/src/features/exam-builder/services/offlineExamBuilder.ts` + `exam-runner/templates/offlineExamTemplate.ts` (encryption in `exam-runner/src/security/examPackageSecurity.ts`):
 
 * **Strict One-Attempt Enforcement (Submitted Exams):**
   * When online, `checkStudent` verifies Google Sheet status before starting a fresh session:
@@ -131,7 +131,7 @@ Built by `offlineExamBuilder.ts` + `offlineExamTemplate.ts`:
 
 ## 6. Live Quiz HTML (`*-live-quiz.html`) Specific Rules
 
-Built by `offlineExamBuilder.ts` + `liveQuizHtmlEngine.ts`:
+Built by `frontend/src/features/exam-builder/services/offlineExamBuilder.ts` + `frontend/src/features/live-quizzes/services/liveQuizHtmlEngine.ts` (encryption in `exam-runner/src/security/examPackageSecurity.ts`):
 
 * **Continuous Live Entry & Zero Duplicate Blocking:**
   * Entering and attempting questions writes each change locally and streams updates to Google Sheets.
@@ -141,7 +141,7 @@ Built by `offlineExamBuilder.ts` + `liveQuizHtmlEngine.ts`:
   * Upon joining or probing `checkStudent` / `getResults`, the HTML locks onto and persists `dbLocation = { spreadsheetId, tabName, rowNumber }`.
   * Every `liveQuizSync` POST includes `targetRowNumber` and `markedRowNumber`.
   * **1-Second Loop:** While online and `in_progress`, `startLiveQuizHeartbeatLoop()` dispatches a live update **every 1 second** (`>= 950ms` interval) plus immediate sync on every answer selection, question switch, flag, or timer update.
-  * **Backend O(1) Fast Path:** `Code.gs` reads only the marked `targetRowNumber`, verifies `(Student ID, Student Mail)` and header alignment, skips full-sheet scans/migrations, writes answers/marks/times in-place, throttles rank recalculation (`CacheService`, max once every 3s during heartbeats, immediate on mark changes or final submit), and rejects out-of-order stale packets via monotonic `Sync Seq`.
+  * **Backend O(1) Fast Path:** `doPost` (`apps-script/Code.gs`) reads only the marked `targetRowNumber`, verifies `(Student ID, Student Mail)` and header alignment, skips full-sheet scans/migrations, writes answers/marks/times in-place, throttles rank recalculation (`CacheService`, max once every 3s during heartbeats, immediate on mark changes or final submit), and rejects out-of-order stale packets via monotonic `Sync Seq`.
 * **Offline Resilience During Live Quiz:**
   * If internet drops mid-quiz, the student continues answering uninterrupted; every change updates `localStorage` (every 1s) and `IndexedDB` (every 2s), marks `liveDirty = true`, displays an offline status banner, and probes/reconnects **every 2 seconds**.
   * The instant internet returns, the queued state flushes automatically in-place to Google Sheets.

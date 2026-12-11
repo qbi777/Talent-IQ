@@ -8,11 +8,11 @@ import type {
   Submission,
 } from '../types';
 import { buildCsvContent } from './evaluationEngine';
-import { fetchExamLogbookState } from './googleSheetsService';
+import { fetchExamLogbookState } from './integrations/googleSheetsService';
 import {
   encodeImageFileForStaticStore,
   staticStore,
-} from './staticStore';
+} from './storage/staticStore';
 
 export interface AdminExamSummary extends Exam {
   submissionCount: number;
