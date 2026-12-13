@@ -27,6 +27,7 @@ import {
   fetchExamConfigFromDrive,
   fetchSheetSubmissionsForExam,
 } from '../services/googleSheetsService';
+import { hasValidStudentIdentity } from '../services/submissionIdentity';
 import type { Exam, Submission } from '../types';
 
 interface LiveQuizDashboardSectionProps {
@@ -316,7 +317,15 @@ export const LiveQuizDashboardSection: React.FC<LiveQuizDashboardSectionProps> =
   const enrichedParticipants = useMemo<EnrichedParticipant[]>(() => {
     const examQuestions = effectiveExam?.questions || [];
 
-    const rows = participants.map((sub) => {
+    const validParticipants = participants.filter((sub) =>
+      hasValidStudentIdentity({
+        name: sub.studentName,
+        email: sub.studentEmail,
+        id: sub.registerNumber,
+      })
+    );
+
+    const rows = validParticipants.map((sub) => {
       const answerRecords = Object.entries(sub.answers || {}).filter(
         ([, ans]) => ans.textAnswer !== '__NOT_SERVED__'
       );

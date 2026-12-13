@@ -1,6 +1,10 @@
 import type { DeletionLogEntry, Exam, LogbookEntry, Submission } from '../types';
 import { getCurrentAdmin } from './authSession';
 import { getEffectiveExamTotalMarks } from './evaluationEngine';
+import {
+  hasValidStudentIdentity,
+  sheetRowHasStudentIdentity,
+} from './submissionIdentity';
 
 export interface DepartmentSheetConfig {
   department: string;
@@ -86,16 +90,16 @@ export const MCQ_STORE_FOLDER_ID = '1BRCYQYxs8sKu8SN0QbeiaYy6nGS4YlY_';
 export const MCQ_STORE_FOLDER_URL = `https://drive.google.com/drive/folders/${MCQ_STORE_FOLDER_ID}`;
 
 const LEGACY_DEPLOYMENT_IDS = new Set([
-  'AKfycbwu_YMqE5BChtzaxLM16hKrdgzhKKAjoTAUE4UTCdICTto0ejhhezNvZW-TBX6qkHdOFQ',
+  'AKfycbydPwBzYFpcoayZ369hpjnl05-LwCoQQSSedrU5colQiUfx6pYTJIeffafhEED9zFbtKQ',
 ]);
 
 export const DEFAULT_DEPARTMENT_SHEET: DepartmentSheetConfig = {
   department: 'DemoDepartmentName01',
   spreadsheetId: '1g3cCkhEKuBypVkAkKVTxVw6GqJ21VHQwq9uGUVVLMUg',
   deploymentId:
-    'AKfycbydPwBzYFpcoayZ369hpjnl05-LwCoQQSSedrU5colQiUfx6pYTJIeffafhEED9zFbtKQ',
+  'AKfycbwu_YMqE5BChtzaxLM16hKrdgzhKKAjoTAUE4UTCdICTto0ejhhezNvZW-TBX6qkHdOFQ',
   scriptUrl:
-    'https://script.google.com/macros/s/AKfycbydPwBzYFpcoayZ369hpjnl05-LwCoQQSSedrU5colQiUfx6pYTJIeffafhEED9zFbtKQ/exec',
+    'https://script.google.com/macros/s/AKfycbwu_YMqE5BChtzaxLM16hKrdgzhKKAjoTAUE4UTCdICTto0ejhhezNvZW-TBX6qkHdOFQ/exec',
 };
 
 export function isLegacyScriptUrl(value?: string): boolean {
@@ -389,6 +393,7 @@ async function migrateSubSheetRowsAndRemoveOldTab(params: {
     const consolidatedRows = consolidateSheetResultRows(rawRows);
 
     for (const row of consolidatedRows) {
+      if (!sheetRowHasStudentIdentity(row)) continue;
       const isRowInProgress = (row.liveStatus || '').trim().toLowerCase() === 'in progress';
       const rowPayload = {
         action: 'liveQuizSync',
@@ -1360,6 +1365,7 @@ function isAttemptedSheetAnswer(val: unknown): boolean {
 }
 
 export function isSheetRowAttended(row: SheetResultRow): boolean {
+  if (!sheetRowHasStudentIdentity(row)) return false;
   const ls = String(row.liveStatus || '').trim().toLowerCase();
   const hasEnd = Boolean(String(row.endTime || '').trim());
   const hasStart = Boolean(String(row.startTime || '').trim());
@@ -1446,6 +1452,7 @@ function consolidateSheetResultRows(rows: SheetResultRow[]): SheetResultRow[] {
   const keyByCanonicalId = new Map<string, string>();
 
   for (const incoming of rows) {
+    if (!sheetRowHasStudentIdentity(incoming)) continue;
     const cleanId = stripLiveStepSuffix(incoming.studentId);
     const canonicalId = cleanId.replace(/[\s_-]+/g, '').toLowerCase();
     const cleanMail = (incoming.studentMail || '').trim().toLowerCase();
@@ -1946,6 +1953,18 @@ export async function submitLinkExamAttemptToSheet(params: {
   }>;
   isRemotePaper?: boolean;
 }): Promise<{ confirmed: boolean; duplicate?: boolean; message: string }> {
+  if (
+    !hasValidStudentIdentity({
+      name: params.submission.studentName,
+      email: params.submission.studentEmail,
+      id: params.submission.registerNumber,
+    })
+  ) {
+    return {
+      confirmed: false,
+      message: 'Submission rejected: student name, email and ID are all missing.',
+    };
+  }
   const deptConfig = getDepartmentSheetConfig(params.department);
   const url = resolveActiveScriptUrl(params.scriptUrl || deptConfig.scriptUrl);
   if (!url.startsWith('https://') || !navigator.onLine) {
