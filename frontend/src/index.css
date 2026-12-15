@@ -1,0 +1,563 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "DM Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-apple);
+    background-color: #ffffff;
+    color: #1d1d1f;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+  }
+
+  /* Refined Apple heading tracking */
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.024em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Squircle & Glass Utilities */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+}
+
+.apple-glass-subtle {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.apple-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 30px -6px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-card:hover {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.12), 0 3px 10px -2px rgba(15, 23, 42, 0.05);
+}
+
+.apple-card-static {
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 30px -6px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+}
+
+/* Apple Smooth Button */
+.apple-btn-primary {
+  background-color: #0071e3;
+  color: #ffffff;
+  border-radius: 980px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-primary:hover:not(:disabled) {
+  background-color: #0077ed;
+  transform: scale(1.01);
+}
+
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.apple-btn-secondary {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+  border-radius: 980px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.apple-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Apple Segmented Control Container */
+.apple-segmented-container {
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 980px;
+  padding: 3px;
+}
+
+.apple-segmented-item-active {
+  background: #ffffff;
+  color: #1d1d1f;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  border-radius: 980px;
+  font-weight: 600;
+}
+
+/* Custom sleek Apple scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 980px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* Continuous multi-layer movement for background wave elements */
+@keyframes waveFlowPrimary {
+  0% {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.1) rotate(-0.8deg);
+  }
+  33% {
+    transform: translate3d(2%, -2.5%, 0) scale(1.13) rotate(0.9deg);
+  }
+  66% {
+    transform: translate3d(2.5%, 2%, 0) scale(1.09) rotate(-0.4deg);
+  }
+  100% {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.1) rotate(-0.8deg);
+  }
+}
+
+@keyframes waveFlowSecondary {
+  0% {
+    transform: translate3d(2.8%, 2%, 0) scale(1.12) rotate(1.1deg);
+  }
+  50% {
+    transform: translate3d(-2.8%, -2%, 0) scale(1.16) rotate(-1.2deg);
+  }
+  100% {
+    transform: translate3d(2.8%, 2%, 0) scale(1.12) rotate(1.1deg);
+  }
+}
+
+@keyframes waveCausticA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+@keyframes waveCausticB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.1);
+  }
+}
+
+.wave-flow-primary {
+  animation: waveFlowPrimary 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-flow-secondary {
+  animation: waveFlowSecondary 29s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-caustic-a {
+  animation: waveCausticA 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-caustic-b {
+  animation: waveCausticB 25s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-flow-primary,
+  .wave-flow-secondary,
+  .wave-caustic-a,
+  .wave-caustic-b {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * Dark Mode Surface, Frosted Glass, Typography & SVG Chart Harmonies
+ * Activated via html[data-theme="dark"]
+ * ========================================================================== */
+html[data-theme="dark"] body {
+  background-color: #050b1c;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .apple-glass {
+  background: rgba(9, 15, 34, 0.72);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: 0 4px 24px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme="dark"] .apple-glass-subtle {
+  background: rgba(11, 18, 40, 0.62);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .apple-card {
+  background: rgba(10, 17, 38, 0.74);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 34px -8px rgba(2, 6, 23, 0.55), 0 1px 4px rgba(2, 6, 23, 0.35);
+}
+
+html[data-theme="dark"] .apple-card:hover {
+  background: rgba(14, 23, 48, 0.84);
+  border-color: rgba(96, 165, 250, 0.32);
+  box-shadow: 0 16px 40px -8px rgba(2, 6, 23, 0.65);
+}
+
+html[data-theme="dark"] .apple-card-static {
+  background: rgba(10, 17, 38, 0.76);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 34px -8px rgba(2, 6, 23, 0.55), 0 1px 4px rgba(2, 6, 23, 0.35);
+}
+
+html[data-theme="dark"] .apple-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .apple-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .apple-segmented-container {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .apple-segmented-item-active {
+  background: rgba(30, 41, 59, 0.95);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+/* Primary & secondary text harmony inside Dark Mode */
+html[data-theme="dark"] .text-\[\#1d1d1f\],
+html[data-theme="dark"] .text-\[\#1D1D1F\],
+html[data-theme="dark"] .text-\[\#0F172A\],
+html[data-theme="dark"] .text-\[\#1E293B\] {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .text-\[\#334155\],
+html[data-theme="dark"] .text-\[\#475569\] {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-\[\#6E6E73\],
+html[data-theme="dark"] .text-\[\#64748B\],
+html[data-theme="dark"] .text-\[\#86868B\] {
+  color: #94a3b8 !important;
+}
+
+/* Google semantic ink tweaks for high legibility on dark surfaces */
+html[data-theme="dark"] .text-\[\#1967D2\],
+html[data-theme="dark"] .text-\[\#1A73E8\],
+html[data-theme="dark"] .text-\[\#0071e3\],
+html[data-theme="dark"] .text-\[\#0071E3\] {
+  color: #7ab0ff !important;
+}
+
+html[data-theme="dark"] .text-\[\#137333\] {
+  color: #6ee798 !important;
+}
+
+html[data-theme="dark"] .text-\[\#B06000\] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] .text-\[\#C5221F\] {
+  color: #fca5a5 !important;
+}
+
+/* Surface & panel backgrounds inside Dark Mode */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/75 {
+  background-color: rgba(12, 20, 42, 0.82) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F8FAFC\],
+html[data-theme="dark"] .bg-\[\#F5F5F7\],
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: rgba(20, 31, 58, 0.72) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F1F5F9\],
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.82) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#F8FAFC\]:hover {
+  background-color: rgba(30, 41, 59, 0.65) !important;
+}
+
+/* Soft tinted Google callouts in Dark Mode */
+html[data-theme="dark"] .bg-\[\#E8F0FE\] {
+  background-color: rgba(66, 133, 244, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E6F4EA\] {
+  background-color: rgba(52, 168, 83, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FEF7E0\] {
+  background-color: rgba(251, 188, 5, 0.15) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FCE8E6\] {
+  background-color: rgba(234, 67, 53, 0.16) !important;
+}
+
+/* Borders & table dividers in Dark Mode */
+html[data-theme="dark"] .border-black\/\[0\.05\],
+html[data-theme="dark"] .border-black\/\[0\.06\],
+html[data-theme="dark"] .border-black\/\[0\.07\],
+html[data-theme="dark"] .border-black\/\[0\.08\],
+html[data-theme="dark"] .border-black\/\[0\.09\],
+html[data-theme="dark"] .border-black\/\[0\.1\],
+html[data-theme="dark"] .border-black\/\[0\.12\],
+html[data-theme="dark"] .divide-black\/\[0\.06\] > :not(:last-child),
+html[data-theme="dark"] .divide-black\/\[0\.08\] > :not(:last-child) {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+/* Form inputs & selects in Dark Mode */
+html[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+html[data-theme="dark"] option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+/* SVG chart fills & grid strokes inside Dark Mode */
+html[data-theme="dark"] svg .fill-\[\#0F172A\],
+html[data-theme="dark"] svg .fill-\[\#1E293B\] {
+  fill: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] svg .fill-\[\#64748B\],
+html[data-theme="dark"] svg .fill-\[\#475569\] {
+  fill: #94a3b8 !important;
+}
+
+html[data-theme="dark"] svg circle[fill="#FFFFFF"] {
+  fill: #0b1325 !important;
+  stroke: rgba(148, 163, 184, 0.22) !important;
+}
+
+html[data-theme="dark"] svg line[stroke*="15, 23, 42"],
+html[data-theme="dark"] svg line[stroke*="15,23,42"],
+html[data-theme="dark"] svg circle[stroke*="15, 23, 42"],
+html[data-theme="dark"] svg polygon[stroke*="15, 23, 42"] {
+  stroke: rgba(148, 163, 184, 0.2) !important;
+}
+
+
+/* Official Google Sign-In Button tuned to Apple HIG proportions */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background-image: none;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 980px;
+  box-sizing: border-box;
+  color: #1d1d1f;
+  cursor: pointer;
+  font-family: var(--font-apple);
+  font-size: 13px;
+  font-weight: 600;
+  height: 40px;
+  letter-spacing: -0.01em;
+  outline: none;
+  overflow: hidden;
+  padding: 0 18px;
+  position: relative;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  vertical-align: middle;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.gsi-material-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.gsi-material-button:focus-visible {
+  outline: 3px solid rgba(0, 113, 227, 0.28);
+  outline-offset: 2px;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 17px;
+  width: 17px;
+  min-width: 17px;
+}
+
+/* Login particle morph-to-dashboard crystallization (compositor-only) */
+@media (prefers-reduced-motion: no-preference) {
+  .tiq-intro-holding {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tiq-intro-crystallizing {
+    animation: tiqStageFadeIn 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .tiq-intro-crystallizing header {
+    animation: tiqElementSettleTop 860ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+
+  .tiq-intro-crystallizing main h1,
+  .tiq-intro-crystallizing main h1 + p {
+    animation: tiqWordingCrystallize 920ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  }
+
+  .tiq-intro-crystallizing .apple-card-static {
+    animation: tiqCardCrystallize 940ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+  }
+
+  .tiq-intro-crystallizing main table,
+  .tiq-intro-crystallizing main h2 {
+    animation: tiqWordingCrystallize 960ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+  }
+}
+
+@keyframes tiqStageFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes tiqElementSettleTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.985);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes tiqWordingCrystallize {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.975);
+    filter: blur(9px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes tiqCardCrystallize {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.955);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
