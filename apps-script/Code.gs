@@ -432,7 +432,25 @@ function doGet(e) {
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
+  var lockAcquired = false;
+
+  try {
+    lock.waitLock(25000);
+    lockAcquired = true;
+  } catch (eLock) {
+    return jsonResponse(
+      {
+        ok: false,
+        version: SCRIPT_VERSION,
+        busy: true,
+        synced: false,
+        saved: false,
+        error: 'Server busy, please retry.',
+      },
+      ''
+    );
+  }
+
   try {
     var raw =
       (e && e.parameter && e.parameter.payload) || (e && e.postData && e.postData.contents) || '{}';
@@ -819,6 +837,27 @@ function doPost(e) {
       Boolean(payload.allowUpsertOnResubmit);
     var isFinalSubmit = Boolean(payload.isFinalSubmit) || (!isLiveSyncAction && !isLiveQuizPayload);
 
+    var incomingStudentName = String(student.name || '').trim();
+    var incomingStudentMail = String(student.email || '').trim();
+    var incomingStudentId = String(cleanStudentId || student.id || '').trim();
+
+    if (!hasStudentIdentityValues(incomingStudentName, incomingStudentMail, incomingStudentId)) {
+      return jsonResponse(
+        {
+          ok: false,
+          version: SCRIPT_VERSION,
+          saved: false,
+          synced: false,
+          invalidStudent: true,
+          spreadsheetId: ss.getId(),
+          tabName: cleanTabName,
+          submissionId: subId,
+          error: 'Submission rejected: student name, email and ID are all missing.',
+        },
+        ''
+      );
+    }
+
     var qOrder = Array.isArray(payload.questionOrder) ? payload.questionOrder : [];
     if (qOrder.length === 0 && payload.answers) {
       qOrder = Object.keys(payload.answers).filter(function (k) {
@@ -903,6 +942,25 @@ function doPost(e) {
             ''
           );
         }
+
+        if (
+          !isFinalSubmit &&
+          (existingLiveStatus === 'submitted' || existingLiveStatus === 'attended')
+        ) {
+          return jsonResponse(
+            {
+              ok: true,
+              version: SCRIPT_VERSION,
+              saved: true,
+              synced: false,
+              skippedFinalized: true,
+              rowNumber: existingRowNum,
+              tabName: ensuredTabName,
+              submissionId: subId,
+            },
+            ''
+          );
+        }
       } else if (!existingIsInProgress && !existingIsNotAppeared) {
         if (subId) props.setProperty('SUB_' + subId, 'DUP');
         return jsonResponse(
@@ -946,6 +1004,12 @@ function doPost(e) {
     var markColIdx = headers.indexOf('Total Mark');
     var prevMarkVal = existingRowVals && markColIdx >= 0 ? Number(existingRowVals[markColIdx]) || 0 : -1;
 
+    var timeTakenColIdx = headers.indexOf('Time Taken');
+    var prevTimeTakenVal =
+      existingRowVals && timeTakenColIdx >= 0
+        ? Number(existingRowVals[timeTakenColIdx]) || 0
+        : -1;
+
     var row = headers.map(function (h, hIdx) {
       if (h === 'Student Name') return student.name || (existingRowVals ? existingRowVals[hIdx] || '' : '');
       if (h === 'Student Mail') return student.email || (existingRowVals ? existingRowVals[hIdx] || '' : '');
@@ -954,10 +1018,25 @@ function doPost(e) {
         var incomingClan = String(student.clanName || payload.clanName || '').trim();
         return incomingClan || (existingRowVals ? existingRowVals[hIdx] || '' : '');
       }
-      if (h === 'Total Mark') return computedTotalMark;
-      if (h === 'Time Taken') return Number(payload.timeTaken) || 0;
+      if (h === 'Total Mark') {
+        return !isFinalSubmit && prevMarkVal >= 0
+          ? Math.max(computedTotalMark, prevMarkVal)
+          : computedTotalMark;
+      }
+      if (h === 'Time Taken') {
+        var incomingTimeTaken = Number(payload.timeTaken) || 0;
+        return !isFinalSubmit && prevTimeTakenVal >= 0
+          ? Math.max(incomingTimeTaken, prevTimeTakenVal)
+          : incomingTimeTaken;
+      }
       if (h === 'Start Time') return payload.startTime || payload.startedAt || (existingRowVals ? existingRowVals[hIdx] || '' : '');
-      if (h === 'End Time') return isFinalSubmit ? (payload.endTime || payload.submittedAt || nowIsoStamp) : '';
+      if (h === 'End Time') {
+        return isFinalSubmit
+          ? payload.endTime || payload.submittedAt || nowIsoStamp
+          : existingRowVals
+            ? existingRowVals[hIdx] || ''
+            : '';
+      }
       if (h === 'Device Name') return payload.deviceName || payload.laptopName || '';
       if (h === 'Browser Name') return payload.browserName || '';
       if (h === 'Proctoring Status') {
@@ -977,10 +1056,31 @@ function doPost(e) {
       }
       if (/_Time$/.test(h)) {
         var qKey = h.replace(/_Time$/, '');
-        return Number(qTimes[qKey]) || 0;
+        var incomingQTime = Number(qTimes[qKey]) || 0;
+
+        return !isFinalSubmit && existingRowVals
+          ? Math.max(incomingQTime, Number(existingRowVals[hIdx]) || 0)
+          : incomingQTime;
       }
       if (answers[h] !== undefined && answers[h] !== null && String(answers[h]).trim() !== '') {
+        if (
+          !isFinalSubmit &&
+          existingRowVals &&
+          isAttemptedCellServer(existingRowVals[hIdx]) &&
+          /^(unanswered|not served|not_served)$/i.test(String(answers[h]).trim())
+        ) {
+          return existingRowVals[hIdx];
+        }
         return answers[h];
+      }
+
+      if (
+        !isFinalSubmit &&
+        existingRowVals &&
+        /^Q\d+$/i.test(String(h).trim()) &&
+        isAttemptedCellServer(existingRowVals[hIdx])
+      ) {
+        return existingRowVals[hIdx];
       }
       if (/^Q\d+$/i.test(String(h).trim()) && servedSet && !servedSet[String(h).trim().toUpperCase()]) {
         return 'Not Served';
@@ -1034,6 +1134,8 @@ function doPost(e) {
   } catch (errPost) {
     return jsonResponse({ ok: false, version: SCRIPT_VERSION, error: String(errPost) }, '');
   } finally {
-    lock.releaseLock();
+    if (lockAcquired) {
+      lock.releaseLock();
+    }
   }
 }

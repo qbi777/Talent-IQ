@@ -431,6 +431,7 @@ function isRowUnattemptedStatusVal(statusVal) {
 
 function isRowAttendedValues(rowVals, headers) {
   if (!rowVals || !headers) return false;
+  if (!isRowValidStudentIdentityServer(rowVals, headers)) return false;
   var lsCol = headers.indexOf('Live Status');
   var endCol = headers.indexOf('End Time');
   var startCol = headers.indexOf('Start Time');
@@ -461,6 +462,29 @@ function isRowAttendedValues(rowVals, headers) {
   }
   return true;
 }
+
+function hasStudentIdentityValues(nameVal, mailVal, idVal) {
+  return Boolean(
+    String(nameVal === null || nameVal === undefined ? '' : nameVal).trim() ||
+    String(mailVal === null || mailVal === undefined ? '' : mailVal).trim() ||
+    String(idVal === null || idVal === undefined ? '' : idVal).trim()
+  );
+}
+
+function isRowValidStudentIdentityServer(rowVals, headers) {
+  if (!rowVals || !headers) return false;
+
+  var nameCol = headers.indexOf('Student Name');
+  var mailCol = headers.indexOf('Student Mail');
+  var idCol = headers.indexOf('Student ID');
+
+  return hasStudentIdentityValues(
+    nameCol >= 0 ? rowVals[nameCol] : '',
+    mailCol >= 0 ? rowVals[mailCol] : '',
+    idCol >= 0 ? rowVals[idCol] : ''
+  );
+}
+
 
 function isRowUnattemptedRosterServer(sheet, rowNum) {
   if (!sheet || rowNum < 2) return false;
@@ -721,30 +745,43 @@ function migrateStrayTabFromLogbook(targetDeptSs, tabName) {
     var lastCol = stray.getLastColumn();
     if (lastRow >= 1 && lastCol >= 1) {
       var values = stray.getRange(1, 1, lastRow, lastCol).getValues();
-      var dest = targetDeptSs.getSheetByName(cleanTab) || targetDeptSs.insertSheet(cleanTab);
-      if (dest.getLastRow() === 0) {
-        dest.getRange(1, 1, values.length, lastCol).setValues(values);
-        dest.setFrozenRows(1);
-      } else if (values.length > 1) {
-        var destHeaders = dest.getRange(1, 1, 1, dest.getLastColumn()).getValues()[0];
-        var srcHeaders = values[0];
-        var idIdx = srcHeaders.indexOf('Student ID');
-        var mailIdx = srcHeaders.indexOf('Student Mail');
-        for (var r = 1; r < values.length; r++) {
-          var sId = idIdx >= 0 ? values[r][idIdx] : '';
-          var sMail = mailIdx >= 0 ? values[r][mailIdx] : '';
-          if (findStudentRowIndex(dest, sId, sMail) < 0) {
-            var mappedRow = destHeaders.map(function (dh) {
-              var si = srcHeaders.indexOf(dh);
-              return si >= 0 ? values[r][si] : '';
-            });
-            dest.appendRow(mappedRow);
-          }
-        }
-      }
-      updateSheetRanks(dest);
-      recomputeAndSyncLogbookMetrics(dest, cleanTab);
-    }
+var dest = targetDeptSs.getSheetByName(cleanTab) || targetDeptSs.insertSheet(cleanTab);
+
+var srcHeaders = values[0];
+var nameIdx = srcHeaders.indexOf('Student Name');
+var idIdx = srcHeaders.indexOf('Student ID');
+var mailIdx = srcHeaders.indexOf('Student Mail');
+
+if (dest.getLastRow() === 0) {
+  dest.getRange(1, 1, 1, srcHeaders.length).setValues([srcHeaders]);
+  dest.setFrozenRows(1);
+}
+
+var destHeaders = dest
+  .getRange(1, 1, 1, dest.getLastColumn())
+  .getValues()[0];
+
+for (var r = 1; r < values.length; r++) {
+  var sName = nameIdx >= 0 ? values[r][nameIdx] : '';
+  var sId = idIdx >= 0 ? values[r][idIdx] : '';
+  var sMail = mailIdx >= 0 ? values[r][mailIdx] : '';
+
+  if (!hasStudentIdentityValues(sName, sMail, sId)) {
+    continue;
+  }
+
+  if (findStudentRowIndex(dest, sId, sMail) < 0) {
+    var mappedRow = destHeaders.map(function (dh) {
+      var si = srcHeaders.indexOf(dh);
+      return si >= 0 ? values[r][si] : '';
+    });
+
+    dest.appendRow(mappedRow);
+  }
+}
+
+updateSheetRanks(dest);
+recomputeAndSyncLogbookMetrics(dest, cleanTab);
 
     if (logSs.getSheets().length > 1) {
       logSs.deleteSheet(stray);

@@ -2100,6 +2100,7 @@ ${encryptedMaster}
 
       function buildQuizPayload(sess, isFinalSubmit, actionLabel, bumpSeq) {
         if (!sess || !bundle) return null;
+        if (!sess.student || !((sess.student.name && String(sess.student.name).trim()) || (sess.student.email && String(sess.student.email).trim()) || (sess.student.id && String(sess.student.id).trim()))) return null;
         var allBankIds = bundle.questions.map(function (q) { return q.id; }).slice().sort(function (x, y) { return qidNum(x) - qidNum(y); });
         var servedIds = ((sess.questionOrder && sess.questionOrder.length > 0) ? sess.questionOrder : allBankIds).slice().sort(function (x, y) { return qidNum(x) - qidNum(y); });
 
@@ -2368,7 +2369,7 @@ ${encryptedMaster}
             return;
           }
           dbReachable = true;
-          return postToDb(scriptUrl, snap.payload, 6500).then(function () {
+          return postToDb(scriptUrl, snap.payload, 30000).then(function () {
             liveSyncInFlight = false;
             lastSyncedSeq = snap.payload.syncSeq;
             lastSyncedStep = snap.payload.liveStepSeq;
@@ -2403,7 +2404,7 @@ ${encryptedMaster}
 
       function startLiveQuizHeartbeatLoop() {
         stopLiveQuizHeartbeatLoop();
-        /* 1-second loop: updates the marked student row every 1 second when online, or reconnects every 2s when offline */
+        /* 1-second tick: syncs immediately when answers change, otherwise a slow 15s keepalive carries accumulated question times. Avoids flooding the Apps Script lock with unconditional per-second POSTs. */
         liveSyncTickTimer = window.setInterval(function () {
           if (!activeSession || activeSession.status !== "in_progress" || submittingNow || !bundle || !bundle.credentials.scriptUrl) return;
           if (liveSyncInFlight) return;
@@ -2412,8 +2413,8 @@ ${encryptedMaster}
             if (nowMs - lastDbProbeAt >= 2000) {
               triggerLiveSync("reconnect_flush");
             }
-          } else if (liveDirty || (nowMs - lastLiveSyncSentAt >= 950)) {
-            triggerLiveSync(liveDirty ? "live_1s_sync" : "live_tick_1s");
+          } else if (liveDirty || (nowMs - lastLiveSyncSentAt >= 15000)) {
+            triggerLiveSync(liveDirty ? "live_dirty_sync" : "live_periodic_sync");
           }
         }, 1000);
       }
@@ -2450,7 +2451,7 @@ ${encryptedMaster}
       }
 
       function confirmSavedInDb(scriptUrl, submissionId) {
-        var delays = [900, 1600, 2500];
+        var delays = [900, 1600, 2500, 4000, 7000, 12000];
         var idx = 0;
         function step() {
           if (idx >= delays.length) return Promise.resolve({ reachable: dbReachable, saved: false });
@@ -2482,6 +2483,13 @@ ${encryptedMaster}
         }
 
         if (finalSyncInFlight) return Promise.resolve(false);
+        var finStu = (activeFinalRecord.payload && activeFinalRecord.payload.student) || null;
+        if (!finStu || !((finStu.name && String(finStu.name).trim()) || (finStu.email && String(finStu.email).trim()) || (finStu.id && String(finStu.id).trim()) || (finStu.rawId && String(finStu.rawId).trim()))) {
+          stopFinalRetryLoop();
+          renderWaitSyncBanner("waiting", "Submission Identity Missing", "This saved result has no student name, email or ID, so it cannot be uploaded to the database. Please re-enter the quiz with your details.", "");
+          updateTopStatus("offline", "Saved Locally (Missing Student Identity)");
+          return Promise.resolve(false);
+        }
         var scriptUrl = (bundle && bundle.credentials.scriptUrl) || activeFinalRecord.scriptUrl || "";
         if (!scriptUrl) {
           renderWaitSyncBanner("waiting", "No Database URL Configured", "Saved locally. Download your JSON receipt for offline verification.", "");
@@ -2529,7 +2537,7 @@ ${encryptedMaster}
           activeFinalRecord.payload.liveStatus = "Submitted";
           activeFinalRecord.payload.syncSeq = Math.max(Date.now(), Number(activeFinalRecord.payload.syncSeq || 0) + 1);
 
-          return postToDb(scriptUrl, activeFinalRecord.payload, 15000).then(function () {
+          return postToDb(scriptUrl, activeFinalRecord.payload, 60000).then(function () {
             return confirmSavedInDb(scriptUrl, activeFinalRecord.submissionId);
           }, function () {
             submitIframeFormPost(scriptUrl, JSON.stringify(activeFinalRecord.payload));
@@ -3041,6 +3049,7 @@ ${encryptedMaster}
         if (!activeSession.startTime) activeSession.startTime = formatStamp(activeSession.startedAt || endedIso);
 
         var snap = buildQuizPayload(activeSession, true, "final_submit", true);
+        if (!snap || !snap.payload) { submittingNow = false; return; }
         var record = {
           examKey: quizKey,
           submissionId: snap.payload.submissionId,
@@ -3247,7 +3256,12 @@ ${encryptedMaster}
           var idbSess = res[1];
           var lsSess = loadLocalStorageSession("");
           var savedSess = pickFresherSession(idbSess, lsSess);
-          if (pendingFinal && pendingFinal.syncState !== "synced") {
+          var pendingStu = pendingFinal && pendingFinal.payload && pendingFinal.payload.student;
+          var pendingHasIdentity = Boolean(pendingStu && ((pendingStu.name && String(pendingStu.name).trim()) || (pendingStu.email && String(pendingStu.email).trim()) || (pendingStu.id && String(pendingStu.id).trim()) || (pendingStu.rawId && String(pendingStu.rawId).trim())));
+          if (pendingFinal && pendingFinal.syncState !== "synced" && !pendingHasIdentity) {
+            idbDelete("pendingFinals", quizKey);
+          }
+          if (pendingFinal && pendingFinal.syncState !== "synced" && pendingHasIdentity) {
             activeSession = savedSess || null;
             activeFinalRecord = pendingFinal;
             renderResultsScreen(pendingFinal);
@@ -3264,7 +3278,8 @@ ${encryptedMaster}
             if (savedSess.student.email) elInputEmail.value = savedSess.student.email;
             if (savedSess.student.clanName) elInputClan.value = savedSess.student.clanName;
 
-            if (savedSess.status === "in_progress") {
+            var savedHasIdentity = Boolean((savedSess.student.name && String(savedSess.student.name).trim()) || (savedSess.student.email && String(savedSess.student.email).trim()) || (savedSess.student.id && String(savedSess.student.id).trim()));
+            if (savedSess.status === "in_progress" && savedHasIdentity) {
               var clkResume = nowClockInfo();
               if (bundle.examMeta.timeLockEnabled !== false && !isInsideScheduleWindow(bundle.examMeta.windowStart, bundle.examMeta.windowEnd, clkResume.minutes, bundle.examMeta.windowDate, clkResume.dateStr)) {
                 showLockedScreen("Quiz schedule window is no longer valid (" + clkResume.dateStr + " " + clkResume.hhmm + ").");
@@ -3281,7 +3296,8 @@ ${encryptedMaster}
               persistActiveSession().then(enterQuizWorkspace);
               return;
             }
-            /* Previously submitted & already synced: show recovery card allowing re-entry / resume */
+            /* Previously submitted & already synced: show recovery card allowing re-entry / resume (only with a valid student identity) */
+            if (savedHasIdentity) {
             var ansCnt = Object.keys(savedSess.selectedAnswers || {}).length;
             var totalQ = (savedSess.questionOrder && savedSess.questionOrder.length) || bundle.questions.length;
             elRecoveryContainer.innerHTML =
@@ -3305,6 +3321,7 @@ ${encryptedMaster}
                 activeSession.lastAction = "resume";
                 persistActiveSession().then(enterQuizWorkspace);
               });
+            }
             }
           }
           probeDbStatus(bundle.credentials.scriptUrl, "__TIQ_PING__", 5000).then(function (p) {
