@@ -1,0 +1,1026 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-apple: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Plus Jakarta Sans", "DM Sans", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+    --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-apple);
+    background-color: #ffffff;
+    color: #1d1d1f;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.011em;
+  }
+
+  /* Refined Apple heading tracking */
+  h1, h2, h3, h4, h5, h6, .font-display {
+    font-family: var(--font-display);
+    letter-spacing: -0.024em;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Apple Squircle & Glass Utilities */
+.apple-glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 1px 12px rgba(15, 23, 42, 0.04);
+}
+
+.apple-glass-subtle {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.apple-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 30px -6px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-card:hover {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 14px 36px -6px rgba(15, 23, 42, 0.12), 0 3px 10px -2px rgba(15, 23, 42, 0.05);
+}
+
+.apple-card-static {
+  background: rgba(255, 255, 255, 0.80);
+  backdrop-filter: blur(22px) saturate(175%);
+  -webkit-backdrop-filter: blur(22px) saturate(175%);
+  border-radius: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 8px 30px -6px rgba(15, 23, 42, 0.08), 0 1px 4px -1px rgba(15, 23, 42, 0.03);
+}
+
+/* Apple Smooth Button */
+.apple-btn-primary {
+  background-color: #0071e3;
+  color: #ffffff;
+  border-radius: 980px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-primary:hover:not(:disabled) {
+  background-color: #0077ed;
+  transform: scale(1.01);
+}
+
+.apple-btn-primary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.apple-btn-secondary {
+  background-color: rgba(0, 0, 0, 0.05);
+  color: #1d1d1f;
+  border-radius: 980px;
+  font-weight: 500;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.apple-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(0, 0, 0, 0.08);
+}
+
+.apple-btn-secondary:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Apple Segmented Control Container */
+.apple-segmented-container {
+  background: rgba(118, 118, 128, 0.12);
+  border-radius: 980px;
+  padding: 3px;
+}
+
+.apple-segmented-item-active {
+  background: #ffffff;
+  color: #1d1d1f;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12), 0 0.5px 1px rgba(0, 0, 0, 0.08);
+  border-radius: 980px;
+  font-weight: 600;
+}
+
+/* Custom sleek Apple scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.16);
+  border-radius: 980px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+/* Continuous multi-layer movement for background wave elements */
+@keyframes waveFlowPrimary {
+  0% {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.1) rotate(-0.8deg);
+  }
+  33% {
+    transform: translate3d(2%, -2.5%, 0) scale(1.13) rotate(0.9deg);
+  }
+  66% {
+    transform: translate3d(2.5%, 2%, 0) scale(1.09) rotate(-0.4deg);
+  }
+  100% {
+    transform: translate3d(-2.5%, -1.5%, 0) scale(1.1) rotate(-0.8deg);
+  }
+}
+
+@keyframes waveFlowSecondary {
+  0% {
+    transform: translate3d(2.8%, 2%, 0) scale(1.12) rotate(1.1deg);
+  }
+  50% {
+    transform: translate3d(-2.8%, -2%, 0) scale(1.16) rotate(-1.2deg);
+  }
+  100% {
+    transform: translate3d(2.8%, 2%, 0) scale(1.12) rotate(1.1deg);
+  }
+}
+
+@keyframes waveCausticA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.08);
+  }
+}
+
+@keyframes waveCausticB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-4%, -3%, 0) scale(1.1);
+  }
+}
+
+.wave-flow-primary {
+  animation: waveFlowPrimary 22s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-flow-secondary {
+  animation: waveFlowSecondary 29s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-caustic-a {
+  animation: waveCausticA 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-caustic-b {
+  animation: waveCausticB 25s ease-in-out infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wave-flow-primary,
+  .wave-flow-secondary,
+  .wave-caustic-a,
+  .wave-caustic-b {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * Dark Mode Surface, Frosted Glass, Typography & SVG Chart Harmonies
+ * Activated via html[data-theme="dark"]
+ * ========================================================================== */
+html[data-theme="dark"] body {
+  background-color: #050b1c;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .apple-glass {
+  background: rgba(9, 15, 34, 0.72);
+  border-color: rgba(148, 163, 184, 0.16);
+  box-shadow: 0 4px 24px rgba(2, 6, 23, 0.45);
+}
+
+html[data-theme="dark"] .apple-glass-subtle {
+  background: rgba(11, 18, 40, 0.62);
+  border-color: rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .apple-card {
+  background: rgba(10, 17, 38, 0.74);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 34px -8px rgba(2, 6, 23, 0.55), 0 1px 4px rgba(2, 6, 23, 0.35);
+}
+
+html[data-theme="dark"] .apple-card:hover {
+  background: rgba(14, 23, 48, 0.84);
+  border-color: rgba(96, 165, 250, 0.32);
+  box-shadow: 0 16px 40px -8px rgba(2, 6, 23, 0.65);
+}
+
+html[data-theme="dark"] .apple-card-static {
+  background: rgba(10, 17, 38, 0.76);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 34px -8px rgba(2, 6, 23, 0.55), 0 1px 4px rgba(2, 6, 23, 0.35);
+}
+
+html[data-theme="dark"] .apple-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .apple-btn-secondary:hover:not(:disabled) {
+  background-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .apple-segmented-container {
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+html[data-theme="dark"] .apple-segmented-item-active {
+  background: rgba(30, 41, 59, 0.95);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+}
+
+html[data-theme="dark"] ::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.42);
+}
+
+/* Primary & secondary text harmony inside Dark Mode */
+html[data-theme="dark"] .text-\[\#1d1d1f\],
+html[data-theme="dark"] .text-\[\#1D1D1F\],
+html[data-theme="dark"] .text-\[\#0F172A\],
+html[data-theme="dark"] .text-\[\#1E293B\] {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .text-\[\#334155\],
+html[data-theme="dark"] .text-\[\#475569\] {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .text-\[\#6E6E73\],
+html[data-theme="dark"] .text-\[\#64748B\],
+html[data-theme="dark"] .text-\[\#86868B\] {
+  color: #94a3b8 !important;
+}
+
+/* Google semantic ink tweaks for high legibility on dark surfaces */
+html[data-theme="dark"] .text-\[\#1967D2\],
+html[data-theme="dark"] .text-\[\#1A73E8\],
+html[data-theme="dark"] .text-\[\#0071e3\],
+html[data-theme="dark"] .text-\[\#0071E3\] {
+  color: #7ab0ff !important;
+}
+
+html[data-theme="dark"] .text-\[\#137333\] {
+  color: #6ee798 !important;
+}
+
+html[data-theme="dark"] .text-\[\#B06000\] {
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] .text-\[\#C5221F\] {
+  color: #fca5a5 !important;
+}
+
+/* Surface & panel backgrounds inside Dark Mode */
+html[data-theme="dark"] .bg-white,
+html[data-theme="dark"] .bg-white\/95,
+html[data-theme="dark"] .bg-white\/90,
+html[data-theme="dark"] .bg-white\/85,
+html[data-theme="dark"] .bg-white\/80,
+html[data-theme="dark"] .bg-white\/75 {
+  background-color: rgba(12, 20, 42, 0.82) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F8FAFC\],
+html[data-theme="dark"] .bg-\[\#F5F5F7\],
+html[data-theme="dark"] .bg-slate-50 {
+  background-color: rgba(20, 31, 58, 0.72) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#F1F5F9\],
+html[data-theme="dark"] .bg-slate-100 {
+  background-color: rgba(30, 41, 59, 0.82) !important;
+}
+
+html[data-theme="dark"] .hover\:bg-\[\#F8FAFC\]:hover {
+  background-color: rgba(30, 41, 59, 0.65) !important;
+}
+
+/* Soft tinted Google callouts in Dark Mode */
+html[data-theme="dark"] .bg-\[\#E8F0FE\] {
+  background-color: rgba(66, 133, 244, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#E6F4EA\] {
+  background-color: rgba(52, 168, 83, 0.16) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FEF7E0\] {
+  background-color: rgba(251, 188, 5, 0.15) !important;
+}
+
+html[data-theme="dark"] .bg-\[\#FCE8E6\] {
+  background-color: rgba(234, 67, 53, 0.16) !important;
+}
+
+/* Borders & table dividers in Dark Mode */
+html[data-theme="dark"] .border-black\/\[0\.05\],
+html[data-theme="dark"] .border-black\/\[0\.06\],
+html[data-theme="dark"] .border-black\/\[0\.07\],
+html[data-theme="dark"] .border-black\/\[0\.08\],
+html[data-theme="dark"] .border-black\/\[0\.09\],
+html[data-theme="dark"] .border-black\/\[0\.1\],
+html[data-theme="dark"] .border-black\/\[0\.12\],
+html[data-theme="dark"] .divide-black\/\[0\.06\] > :not(:last-child),
+html[data-theme="dark"] .divide-black\/\[0\.08\] > :not(:last-child) {
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+/* Form inputs & selects in Dark Mode */
+html[data-theme="dark"] input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
+html[data-theme="dark"] option {
+  background-color: #0f172a;
+  color: #f8fafc;
+}
+
+/* SVG chart fills & grid strokes inside Dark Mode */
+html[data-theme="dark"] svg .fill-\[\#0F172A\],
+html[data-theme="dark"] svg .fill-\[\#1E293B\] {
+  fill: #f1f5f9 !important;
+}
+
+html[data-theme="dark"] svg .fill-\[\#64748B\],
+html[data-theme="dark"] svg .fill-\[\#475569\] {
+  fill: #94a3b8 !important;
+}
+
+html[data-theme="dark"] svg circle[fill="#FFFFFF"] {
+  fill: #0b1325 !important;
+  stroke: rgba(148, 163, 184, 0.22) !important;
+}
+
+html[data-theme="dark"] svg line[stroke*="15, 23, 42"],
+html[data-theme="dark"] svg line[stroke*="15,23,42"],
+html[data-theme="dark"] svg circle[stroke*="15, 23, 42"],
+html[data-theme="dark"] svg polygon[stroke*="15, 23, 42"] {
+  stroke: rgba(148, 163, 184, 0.2) !important;
+}
+
+
+/* Official Google Sign-In Button tuned to Apple HIG proportions */
+.gsi-material-button {
+  -moz-user-select: none;
+  -webkit-user-select: none;
+  -ms-user-select: none;
+  -webkit-appearance: none;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  background-image: none;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  border-radius: 980px;
+  box-sizing: border-box;
+  color: #1d1d1f;
+  cursor: pointer;
+  font-family: var(--font-apple);
+  font-size: 13px;
+  font-weight: 600;
+  height: 40px;
+  letter-spacing: -0.01em;
+  outline: none;
+  overflow: hidden;
+  padding: 0 18px;
+  position: relative;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+  transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1), transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+  vertical-align: middle;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.gsi-material-button:hover:not(:disabled) {
+  background-color: #ffffff;
+  border-color: rgba(0, 0, 0, 0.18);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+}
+
+.gsi-material-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.gsi-material-button:focus-visible {
+  outline: 3px solid rgba(0, 113, 227, 0.28);
+  outline-offset: 2px;
+}
+
+.gsi-material-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.gsi-material-button .gsi-material-button-content-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.gsi-material-button .gsi-material-button-icon {
+  height: 17px;
+  width: 17px;
+  min-width: 17px;
+}
+
+/* Login particle morph-to-dashboard crystallization (compositor-only) */
+@media (prefers-reduced-motion: no-preference) {
+  .tiq-intro-holding {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .tiq-intro-crystallizing {
+    animation: tiqStageFadeIn 780ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .tiq-intro-crystallizing header {
+    animation: tiqElementSettleTop 860ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both;
+  }
+
+  .tiq-intro-crystallizing main h1,
+  .tiq-intro-crystallizing main h1 + p {
+    animation: tiqWordingCrystallize 920ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
+  }
+
+  .tiq-intro-crystallizing .apple-card-static {
+    animation: tiqCardCrystallize 940ms cubic-bezier(0.16, 1, 0.3, 1) 240ms both;
+  }
+
+  .tiq-intro-crystallizing main table,
+  .tiq-intro-crystallizing main h2 {
+    animation: tiqWordingCrystallize 960ms cubic-bezier(0.16, 1, 0.3, 1) 300ms both;
+  }
+}
+
+@keyframes tiqStageFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes tiqElementSettleTop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.985);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes tiqWordingCrystallize {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.975);
+    filter: blur(9px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes tiqCardCrystallize {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0) scale(0.955);
+    filter: blur(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px);
+  }
+}
+
+/* Authentic White A4 PDF Paper Preview Isolation (unaffected by Dark Mode text/surface overrides) */
+.pdf-paper-root {
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+html[data-theme="dark"] .pdf-paper-root {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+html[data-theme="dark"] .pdf-paper-root .pdf-paper-surface {
+  background-color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .pdf-paper-root .pdf-paper-card {
+  background-color: #ffffff !important;
+  border-color: #dce2ea !important;
+}
+
+/* ============================================================================
+ * Top Atmospheric Shade Animations (Clouds, Snow, Stars, Rain, Autumn Breeze)
+ * Compositor-only animations (transform & opacity)
+ * ========================================================================== */
+@keyframes tiqCloudDriftSlow {
+  0% {
+    transform: translate3d(-26vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(118vw, 0, 0);
+  }
+}
+
+@keyframes tiqCloudDriftReverse {
+  0% {
+    transform: translate3d(114vw, 0, 0);
+  }
+  100% {
+    transform: translate3d(-28vw, 0, 0);
+  }
+}
+
+@keyframes tiqSnowFall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) rotate(0deg);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(16px, 130px, 0) rotate(120deg);
+  }
+  85% {
+    opacity: 0.72;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-12px, 270px, 0) rotate(240deg);
+  }
+}
+
+@keyframes tiqStarTwinkle {
+  0%, 100% {
+    opacity: 0.28;
+    transform: translate3d(0, 0, 0) scale(0.85);
+  }
+  50% {
+    opacity: 0.95;
+    transform: translate3d(4px, -2px, 0) scale(1.15);
+  }
+}
+
+@keyframes tiqShootingStar {
+  0%, 72% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(-18deg) scaleX(0.4);
+  }
+  76% {
+    opacity: 0.95;
+    transform: translate3d(-40px, 14px, 0) rotate(-18deg) scaleX(1);
+  }
+  86% {
+    opacity: 0;
+    transform: translate3d(-220px, 78px, 0) rotate(-18deg) scaleX(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-220px, 78px, 0) rotate(-18deg) scaleX(0.6);
+  }
+}
+
+@keyframes tiqRainStreak {
+  0% {
+    opacity: 0;
+    transform: translate3d(12px, -36px, 0) rotate(14deg);
+  }
+  18% {
+    opacity: 0.55;
+  }
+  80% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-44px, 285px, 0) rotate(14deg);
+  }
+}
+
+@keyframes tiqLeafFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(-4vw, -16px, 0) rotate(-12deg);
+  }
+  16% {
+    opacity: 0.85;
+  }
+  52% {
+    transform: translate3d(14vw, 120px, 0) rotate(42deg);
+  }
+  86% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(28vw, 250px, 0) rotate(95deg);
+  }
+}
+
+@keyframes tiqSunRayShimmer {
+  0%, 100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    opacity: 0.68;
+    transform: translate3d(-12px, 6px, 0) scale(1.06);
+  }
+}
+
+@keyframes tiqBlueRibbonA {
+  0%, 100% {
+    transform: translate3d(-4%, -2%, 0) scaleX(1.04);
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scaleX(1.1);
+  }
+}
+
+@keyframes tiqBlueRibbonB {
+  0%, 100% {
+    transform: translate3d(4%, 2%, 0) scaleX(1.06);
+  }
+  50% {
+    transform: translate3d(-5%, -2%, 0) scaleX(1.12);
+  }
+}
+
+@keyframes tiqChristmasBulbA {
+  0%, 100% {
+    opacity: 0.72;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes tiqChristmasBulbB {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  50% {
+    opacity: 0.68;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes tiqCityWindowTwinkle {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.tiq-cloud-drift {
+  animation: tiqCloudDriftSlow 58s linear infinite;
+  will-change: transform;
+}
+
+.tiq-cloud-drift-reverse {
+  animation: tiqCloudDriftReverse 74s linear infinite;
+  will-change: transform;
+}
+
+.tiq-snow-particle {
+  animation: tiqSnowFall 9.5s linear infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-star-twinkle {
+  animation: tiqStarTwinkle 4.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-shooting-star {
+  animation: tiqShootingStar 11s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-rain-streak {
+  animation: tiqRainStreak 1.35s linear infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-leaf-float {
+  animation: tiqLeafFloat 12s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-sun-glow {
+  animation: tiqSunRayShimmer 10s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.tiq-blue-ribbon-a {
+  animation: tiqBlueRibbonA 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.tiq-blue-ribbon-b {
+  animation: tiqBlueRibbonB 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.tiq-christmas-bulb-a {
+  animation: tiqChristmasBulbA 2.8s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.tiq-christmas-bulb-b {
+  animation: tiqChristmasBulbB 3.1s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+.tiq-city-window-a {
+  animation: tiqCityWindowTwinkle 4.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.tiq-city-window-b {
+  animation: tiqCityWindowTwinkle 5.6s ease-in-out infinite;
+  animation-delay: -2.2s;
+  will-change: opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tiq-cloud-drift,
+  .tiq-cloud-drift-reverse,
+  .tiq-snow-particle,
+  .tiq-star-twinkle,
+  .tiq-shooting-star,
+  .tiq-rain-streak,
+  .tiq-leaf-float,
+  .tiq-sun-glow,
+  .tiq-blue-ribbon-a,
+  .tiq-blue-ribbon-b,
+  .tiq-christmas-bulb-a,
+  .tiq-christmas-bulb-b,
+  .tiq-city-window-a,
+  .tiq-city-window-b {
+    animation: none !important;
+  }
+}
+
+/* Crisp legibility for unboxed top hero headers & navigation tabs over the mid-dark top shade */
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone h1,
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone .tiq-hero-title {
+  color: #ffffff;
+  text-shadow: 0 1px 12px rgba(10, 18, 36, 0.42);
+}
+
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone .tiq-hero-subtitle {
+  color: rgba(248, 250, 252, 0.92);
+  text-shadow: 0 1px 8px rgba(10, 18, 36, 0.36);
+}
+
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone .tiq-hero-back {
+  color: rgba(248, 250, 252, 0.92);
+  text-shadow: 0 1px 6px rgba(10, 18, 36, 0.35);
+}
+
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone .tiq-hero-back:hover {
+  color: #ffffff;
+}
+
+.tiq-nav-dock {
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+.tiq-nav-tab-idle {
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(15, 23, 42, 0.11);
+  color: #1e293b;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+
+.tiq-nav-tab-idle:hover {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.24);
+  color: #0f172a;
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.14);
+}
+
+html[data-theme="dark"] .tiq-nav-dock {
+  background: rgba(10, 17, 38, 0.78);
+  border-color: rgba(148, 163, 184, 0.18);
+  box-shadow: 0 12px 28px -10px rgba(2, 6, 23, 0.65);
+}
+
+html[data-theme="dark"] .tiq-nav-tab-idle {
+  background: rgba(15, 23, 42, 0.82);
+  border-color: rgba(148, 163, 184, 0.22);
+  color: #e2e8f0;
+  box-shadow: 0 1px 3px rgba(2, 6, 23, 0.35);
+}
+
+html[data-theme="dark"] .tiq-nav-tab-idle:hover {
+  background: rgba(30, 41, 59, 0.92);
+  border-color: rgba(148, 163, 184, 0.42);
+  color: #ffffff;
+}
+
+html[data-top-atmosphere="active"]:not([data-theme="dark"]) .tiq-top-hero-zone.tiq-hero-divider {
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+/* ============================================================================
+ * Google Brand 4-Color Data Indicator Cards (Blue, Red, Yellow, Green)
+ * Light & Dark theme tuned surfaces preserving WCAG AA contrast
+ * ========================================================================== */
+.tiq-google-card {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1), border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.tiq-google-card-blue {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(232, 240, 254, 0.92) 64%, rgba(210, 227, 252, 0.95) 100%);
+  border-color: rgba(66, 133, 244, 0.30);
+  box-shadow: 0 8px 26px -8px rgba(26, 115, 232, 0.16), 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.tiq-google-card-red {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(252, 232, 230, 0.92) 64%, rgba(250, 210, 207, 0.95) 100%);
+  border-color: rgba(234, 67, 53, 0.30);
+  box-shadow: 0 8px 26px -8px rgba(217, 48, 37, 0.15), 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.tiq-google-card-yellow {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(254, 247, 224, 0.94) 64%, rgba(254, 239, 195, 0.96) 100%);
+  border-color: rgba(251, 188, 4, 0.42);
+  box-shadow: 0 8px 26px -8px rgba(227, 116, 0, 0.15), 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.tiq-google-card-green {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(230, 244, 234, 0.92) 64%, rgba(206, 234, 214, 0.95) 100%);
+  border-color: rgba(52, 168, 83, 0.30);
+  box-shadow: 0 8px 26px -8px rgba(30, 142, 62, 0.15), 0 1px 4px rgba(15, 23, 42, 0.04);
+}
+
+.tiq-google-emblem-blue {
+  background: linear-gradient(135deg, rgba(210, 227, 252, 0.85), rgba(66, 133, 244, 0.20));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -4px rgba(66, 133, 244, 0.24);
+}
+
+.tiq-google-emblem-red {
+  background: linear-gradient(135deg, rgba(250, 210, 207, 0.85), rgba(234, 67, 53, 0.20));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -4px rgba(234, 67, 53, 0.24);
+}
+
+.tiq-google-emblem-yellow {
+  background: linear-gradient(135deg, rgba(254, 239, 195, 0.9), rgba(251, 188, 4, 0.24));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -4px rgba(249, 171, 0, 0.24);
+}
+
+.tiq-google-emblem-green {
+  background: linear-gradient(135deg, rgba(206, 234, 214, 0.85), rgba(52, 168, 83, 0.20));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px -4px rgba(52, 168, 83, 0.24);
+}
+
+/* Dark mode harmony for Google 4-color indicator cards */
+html[data-theme="dark"] .apple-card-static.tiq-google-card-blue {
+  background: linear-gradient(135deg, rgba(11, 19, 42, 0.92) 0%, rgba(22, 42, 82, 0.86) 68%, rgba(66, 133, 244, 0.24) 100%);
+  border-color: rgba(138, 180, 248, 0.34);
+  box-shadow: 0 12px 30px -10px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(66, 133, 244, 0.12);
+}
+
+html[data-theme="dark"] .apple-card-static.tiq-google-card-red {
+  background: linear-gradient(135deg, rgba(16, 17, 36, 0.92) 0%, rgba(56, 24, 34, 0.86) 68%, rgba(234, 67, 53, 0.23) 100%);
+  border-color: rgba(242, 139, 130, 0.34);
+  box-shadow: 0 12px 30px -10px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(234, 67, 53, 0.12);
+}
+
+html[data-theme="dark"] .apple-card-static.tiq-google-card-yellow {
+  background: linear-gradient(135deg, rgba(15, 19, 36, 0.92) 0%, rgba(54, 41, 16, 0.86) 68%, rgba(251, 188, 4, 0.22) 100%);
+  border-color: rgba(253, 214, 99, 0.36);
+  box-shadow: 0 12px 30px -10px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(251, 188, 4, 0.12);
+}
+
+html[data-theme="dark"] .apple-card-static.tiq-google-card-green {
+  background: linear-gradient(135deg, rgba(10, 20, 34, 0.92) 0%, rgba(16, 48, 34, 0.86) 68%, rgba(52, 168, 83, 0.23) 100%);
+  border-color: rgba(129, 201, 149, 0.34);
+  box-shadow: 0 12px 30px -10px rgba(2, 6, 23, 0.65), 0 0 0 1px rgba(52, 168, 83, 0.12);
+}
+
+html[data-theme="dark"] .tiq-google-emblem-blue {
+  background: rgba(66, 133, 244, 0.18);
+  box-shadow: inset 0 1px 0 rgba(138, 180, 248, 0.22);
+}
+
+html[data-theme="dark"] .tiq-google-emblem-red {
+  background: rgba(234, 67, 53, 0.18);
+  box-shadow: inset 0 1px 0 rgba(242, 139, 130, 0.22);
+}
+
+html[data-theme="dark"] .tiq-google-emblem-yellow {
+  background: rgba(251, 188, 4, 0.18);
+  box-shadow: inset 0 1px 0 rgba(253, 214, 99, 0.22);
+}
+
+html[data-theme="dark"] .tiq-google-emblem-green {
+  background: rgba(52, 168, 83, 0.18);
+  box-shadow: inset 0 1px 0 rgba(129, 201, 149, 0.22);
+}
+
+html[data-theme="dark"] .tiq-google-card .bg-\[\#E8F0FE\] {
+  background-color: rgba(66, 133, 244, 0.22) !important;
+}
+
+html[data-theme="dark"] .tiq-google-card .bg-\[\#FCE8E6\] {
+  background-color: rgba(234, 67, 53, 0.22) !important;
+}
+
+html[data-theme="dark"] .tiq-google-card .bg-\[\#FEF7E0\] {
+  background-color: rgba(251, 188, 4, 0.22) !important;
+}
+
+html[data-theme="dark"] .tiq-google-card .bg-\[\#E6F4EA\] {
+  background-color: rgba(52, 168, 83, 0.22) !important;
+}
+
